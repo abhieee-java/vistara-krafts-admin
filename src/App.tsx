@@ -8,6 +8,7 @@ import { Products } from './pages/Products';
 import { Inventory } from './pages/Inventory';
 import { Orders } from './pages/Orders';
 import { Inbox } from './pages/Inbox';
+import { Grievances } from './pages/Grievances';
 import { Customers } from './pages/Customers';
 import { Promotions } from './pages/Promotions';
 import { Analytics } from './pages/Analytics';
@@ -24,7 +25,10 @@ import { inboundEmailService } from './services/inboundEmailService';
 
 const AdminPortalApp: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
-  const { refreshFromDb } = useStore();
+  const { refreshFromDb, dpdpTickets, deletionRequests } = useStore();
+  const openGrievancesCount =
+    dpdpTickets.filter((t) => t.status !== 'resolved').length +
+    deletionRequests.filter((r) => r.status === 'pending_deletion').length;
   const { currentTab, navigate } = useRouter();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
@@ -91,6 +95,7 @@ const AdminPortalApp: React.FC = () => {
         isOpen={isMobileSidebarOpen}
         setIsOpen={setIsMobileSidebarOpen}
         unreadEmailCount={unreadEmailCount}
+        openGrievancesCount={openGrievancesCount}
       />
 
       {/* Main Content Area */}
@@ -139,6 +144,8 @@ const AdminPortalApp: React.FC = () => {
             {currentTab === 'inbox' && (
               <Inbox onUnreadCountChange={setUnreadEmailCount} />
             )}
+
+            {currentTab === 'grievances' && <Grievances />}
 
             {currentTab === 'customers' && <Customers />}
 

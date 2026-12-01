@@ -6,6 +6,7 @@ export type AdminTab =
   | 'inventory'
   | 'orders'
   | 'inbox'
+  | 'grievances'
   | 'customers'
   | 'promotions'
   | 'analytics'
@@ -28,6 +29,7 @@ const TAB_PATH_MAP: Record<AdminTab, string> = {
   inventory: '/inventory',
   orders: '/orders',
   inbox: '/inbox',
+  grievances: '/grievances',
   customers: '/customers',
   promotions: '/promotions',
   analytics: '/analytics',
@@ -51,6 +53,8 @@ const PATH_TAB_MAP: Record<string, AdminTab> = {
   '/inbox': 'inbox',
   emails: 'inbox',
   '/emails': 'inbox',
+  grievances: 'grievances',
+  '/grievances': 'grievances',
   customers: 'customers',
   '/customers': 'customers',
   promotions: 'promotions',

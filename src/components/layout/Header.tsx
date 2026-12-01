@@ -28,6 +28,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
         return 'Orders & Dispatch';
       case 'inbox':
         return 'Inbox & Emails';
+      case 'grievances':
+        return 'Grievances & Deletion Requests';
       case 'customers':
         return 'Customer Directory';
       case 'promotions':
@@ -57,6 +59,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
         return 'Garland bookings & Pan-India express dispatch';
       case 'inbox':
         return 'Resend Inbound emails & direct customer replies';
+      case 'grievances':
+        return 'Support requests, complaints, reports & 90-day account deletions';
       case 'customers':
         return 'Verified patron directory & session tracking';
       case 'promotions':
@@ -86,6 +90,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
         return 'Orders';
       case 'inbox':
         return 'Inbox';
+      case 'grievances':
+        return 'Grievances';
       case 'customers':
         return 'Patrons';
       case 'promotions':

@@ -22,6 +22,7 @@ interface SidebarProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   unreadEmailCount?: number;
+  openGrievancesCount?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -29,7 +30,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setCurrentTab,
   isOpen,
   setIsOpen,
-  unreadEmailCount = 0
+  unreadEmailCount = 0,
+  openGrievancesCount = 0
 }) => {
   React.useEffect(() => {
     if (isOpen) {
@@ -48,6 +50,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'inventory', label: 'Inventory & Stock', icon: Boxes },
     { id: 'orders', label: 'Orders & Dispatch', icon: ShoppingBag },
     { id: 'inbox', label: 'Inbox & Emails', icon: Mail, badge: unreadEmailCount > 0 ? unreadEmailCount : undefined },
+    { id: 'grievances', label: 'Grievances', icon: ShieldCheck, badge: openGrievancesCount > 0 ? openGrievancesCount : undefined },
     { id: 'customers', label: 'Customer Directory', icon: Users },
     { id: 'promotions', label: 'Coupons & Banners', icon: Ticket },
     { id: 'analytics', label: 'Analytics & Sales', icon: BarChart3 },
