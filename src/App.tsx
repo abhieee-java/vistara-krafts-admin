@@ -7,6 +7,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Products } from './pages/Products';
 import { Inventory } from './pages/Inventory';
 import { Orders } from './pages/Orders';
+import { Inbox } from './pages/Inbox';
 import { Customers } from './pages/Customers';
 import { Promotions } from './pages/Promotions';
 import { Analytics } from './pages/Analytics';
@@ -19,6 +20,7 @@ import { MobileBottomNav } from './components/layout/MobileBottomNav';
 import { ToastContainer } from './components/common/Toast';
 import { Order } from './types';
 import { useStore } from './context/StoreContext';
+import { inboundEmailService } from './services/inboundEmailService';
 
 const AdminPortalApp: React.FC = () => {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -27,12 +29,43 @@ const AdminPortalApp: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isNewProductModalOpen, setIsNewProductModalOpen] = useState(false);
   const [activeOrderForDrawer, setActiveOrderForDrawer] = useState<Order | null>(null);
+  const [unreadEmailCount, setUnreadEmailCount] = useState<number>(0);
 
   React.useEffect(() => {
     if (isAuthenticated && user?.token) {
       refreshFromDb();
     }
   }, [isAuthenticated, user?.token, refreshFromDb]);
+
+  React.useEffect(() => {
+    if (!isAuthenticated || !user?.token) {
+      setUnreadEmailCount(0);
+      return;
+    }
+
+    let cancelled = false;
+    const syncUnreadCount = async () => {
+      try {
+        const res = await inboundEmailService.listEmails({ limit: 50 });
+        if (!cancelled) {
+          setUnreadEmailCount(inboundEmailService.countUnread(res.data));
+        }
+      } catch {
+        // Keep existing count quietly if Resend key is not configured or offline
+      }
+    };
+
+    syncUnreadCount();
+    const timer = window.setInterval(syncUnreadCount, 60000);
+    const onSeenUpdated = () => syncUnreadCount();
+    window.addEventListener('vk_inbox_seen_updated', onSeenUpdated);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('vk_inbox_seen_updated', onSeenUpdated);
+    };
+  }, [isAuthenticated, user?.token]);
 
   if (isLoading) {
     return (
@@ -57,6 +90,7 @@ const AdminPortalApp: React.FC = () => {
         setCurrentTab={(tab) => navigate(tab)}
         isOpen={isMobileSidebarOpen}
         setIsOpen={setIsMobileSidebarOpen}
+        unreadEmailCount={unreadEmailCount}
       />
 
       {/* Main Content Area */}
@@ -64,6 +98,8 @@ const AdminPortalApp: React.FC = () => {
         <Header
           currentTab={currentTab}
           onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
+          unreadEmailCount={unreadEmailCount}
+          onOpenInbox={() => navigate('inbox')}
         />
 
         {/* Main Content with responsive padding for phone screens & safe bottom spacing for mobile nav dock */}
@@ -100,6 +136,10 @@ const AdminPortalApp: React.FC = () => {
               />
             )}
 
+            {currentTab === 'inbox' && (
+              <Inbox onUnreadCountChange={setUnreadEmailCount} />
+            )}
+
             {currentTab === 'customers' && <Customers />}
 
             {currentTab === 'promotions' && <Promotions />}
@@ -116,7 +156,7 @@ const AdminPortalApp: React.FC = () => {
       </div>
 
       {/* Mobile Bottom Navigation Dock for Phone Screens */}
-      <MobileBottomNav />
+      <MobileBottomNav unreadEmailCount={unreadEmailCount} />
 
       {/* Global Toast Container */}
       <ToastContainer />

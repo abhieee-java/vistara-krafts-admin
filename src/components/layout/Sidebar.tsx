@@ -12,6 +12,7 @@ import {
   Settings,
   ExternalLink,
   Sparkles,
+  Mail,
   X
 } from 'lucide-react';
 
@@ -20,13 +21,15 @@ interface SidebarProps {
   setCurrentTab: (tab: string) => void;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
+  unreadEmailCount?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
   setCurrentTab,
   isOpen,
-  setIsOpen
+  setIsOpen,
+  unreadEmailCount = 0
 }) => {
   React.useEffect(() => {
     if (isOpen) {
@@ -44,6 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'products', label: 'Products & Catalog', icon: Package },
     { id: 'inventory', label: 'Inventory & Stock', icon: Boxes },
     { id: 'orders', label: 'Orders & Dispatch', icon: ShoppingBag },
+    { id: 'inbox', label: 'Inbox & Emails', icon: Mail, badge: unreadEmailCount > 0 ? unreadEmailCount : undefined },
     { id: 'customers', label: 'Customer Directory', icon: Users },
     { id: 'promotions', label: 'Coupons & Banners', icon: Ticket },
     { id: 'analytics', label: 'Analytics & Sales', icon: BarChart3 },
@@ -98,7 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="px-3 pb-2 text-[10px] uppercase font-bold text-[#8a857b] tracking-wider">
             Store Management
           </div>
-          {navItems.map((item) => {
+          {navItems.map((item: { id: string; label: string; icon: React.ElementType; badge?: number }) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
             return (
@@ -108,14 +112,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   setCurrentTab(item.id);
                   setIsOpen(false);
                 }}
-                className={`w-full group flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 active:scale-[0.98] ${
+                className={`w-full group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 active:scale-[0.98] ${
                   isActive
                     ? 'bg-[#cda851] text-[#1c1b18] font-semibold shadow-md translate-x-1'
                     : 'text-[#d6d2c8] hover:bg-[#282622] hover:text-white hover:translate-x-1'
                 }`}
               >
-                <Icon className={`w-4 h-4 transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-[#1c1b18]' : 'text-[#a6a092]'}`} />
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3 min-w-0">
+                  <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-[#1c1b18]' : 'text-[#a6a092]'}`} />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge !== undefined && (
+                  <span className={`px-1.5 py-0.5 min-w-[20px] rounded-full text-[10px] font-bold text-center shrink-0 ${
+                    isActive ? 'bg-[#1c1b18] text-[#cda851]' : 'bg-[#cda851] text-[#1c1b18]'
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}

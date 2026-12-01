@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
-import { Menu, LogOut, Wifi, Rocket, Key } from 'lucide-react';
+import { Menu, LogOut, Wifi, Rocket, Key, Mail } from 'lucide-react';
 import { ChangePasswordModal } from '../common/ChangePasswordModal';
 
 interface HeaderProps {
   currentTab: string;
   onOpenMobileMenu: () => void;
+  unreadEmailCount?: number;
+  onOpenInbox?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) => {
+export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, unreadEmailCount = 0, onOpenInbox }) => {
   const { user, logout } = useAuth();
   const { publishToStorefront, isPublishing, lastPublishedVersion, lastPublishedAt, dbConnectionState } = useStore();
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -24,6 +26,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) 
         return 'Inventory & Stock';
       case 'orders':
         return 'Orders & Dispatch';
+      case 'inbox':
+        return 'Inbox & Emails';
       case 'customers':
         return 'Customer Directory';
       case 'promotions':
@@ -51,6 +55,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) 
         return 'Real-time stock auditing & threshold management';
       case 'orders':
         return 'Garland bookings & Pan-India express dispatch';
+      case 'inbox':
+        return 'Resend Inbound emails & direct customer replies';
       case 'customers':
         return 'Verified patron directory & session tracking';
       case 'promotions':
@@ -78,6 +84,8 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) 
         return 'Inventory';
       case 'orders':
         return 'Orders';
+      case 'inbox':
+        return 'Inbox';
       case 'customers':
         return 'Patrons';
       case 'promotions':
@@ -119,6 +127,26 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) 
 
       {/* Right section: System state & Owner Profile */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        {onOpenInbox && (
+          <button
+            type="button"
+            onClick={onOpenInbox}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-semibold transition-all ${
+              unreadEmailCount > 0
+                ? 'bg-[#fcf8ef] border-[#cda851] text-[#8a611c] shadow-xs hover:bg-[#f7eed8]'
+                : 'bg-white border-[#e6e1d6] text-[#6e6a61] hover:text-[#1c1b18]'
+            }`}
+            title="Open Store Inbox"
+          >
+            <Mail className="w-3.5 h-3.5 text-[#8a611c]" />
+            <span className="hidden md:inline">Inbox</span>
+            {unreadEmailCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#cda851] text-[#1c1b18] text-[10px] font-black leading-tight">
+                {unreadEmailCount}
+              </span>
+            )}
+          </button>
+        )}
         {/* Service Readiness Pill (Live Telemetry) */}
         <div className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold shadow-2xs transition-all ${
           dbConnectionState === 'connected'

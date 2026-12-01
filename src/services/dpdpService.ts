@@ -1,5 +1,6 @@
-import { DpdpTicket } from '../types';
+import { DpdpTicket, AccountDeletionRequest, DeletionSupportContactStatus } from '../types';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { authService } from './authService';
 
 const DPDP_STORAGE_KEY = 'vk_dpdp_tickets_v1';
 const STOREFRONT_DPDP_KEY = 'ram_vk_dpdp_tickets_v1';
@@ -216,5 +217,62 @@ export const dpdpService = {
     } catch (_e) {}
 
     return updatedTicket;
+  },
+
+  async fetchDeletionRequests(): Promise<AccountDeletionRequest[]> {
+    if (!isSupabaseConfigured) return [];
+    const token = authService.getToken();
+    if (!token) return [];
+
+    try {
+      const { data, error } = await supabase.rpc('admin_get_account_deletion_requests', {
+        p_token: token
+      });
+      if (error || !Array.isArray(data)) return [];
+      return data.map((row: any) => ({
+        id: String(row.id),
+        userId: row.user_id || null,
+        email: String(row.email || ''),
+        fullName: String(row.full_name || 'Customer'),
+        phone: String(row.phone || ''),
+        status: row.status || 'pending_deletion',
+        requestedAt: row.requested_at,
+        scheduledDeletionAt: row.scheduled_deletion_at,
+        restoredAt: row.restored_at || null,
+        completedAt: row.completed_at || null,
+        supportContactStatus: row.support_contact_status || 'pending_outreach',
+        supportNotes: String(row.support_notes || ''),
+        grievanceTicketId: String(row.grievance_ticket_id || ''),
+        retryCount: Number(row.retry_count || 0),
+        lastError: row.last_error || null,
+        remainingDays: Number(row.remaining_days ?? 0),
+        serverNow: row.server_now
+      }));
+    } catch (e) {
+      console.warn('[dpdpService] fetchDeletionRequests error:', e);
+      return [];
+    }
+  },
+
+  async updateDeletionSupportStatus(
+    requestId: string,
+    supportContactStatus: DeletionSupportContactStatus,
+    supportNotes: string = ''
+  ): Promise<boolean> {
+    if (!isSupabaseConfigured) return false;
+    const token = authService.getToken();
+    if (!token) return false;
+
+    const { data, error } = await supabase.rpc('admin_update_deletion_support_status', {
+      p_token: token,
+      p_request_id: requestId,
+      p_support_contact_status: supportContactStatus,
+      p_support_notes: supportNotes
+    });
+
+    if (error || !data || data.success === false) {
+      throw new Error(error?.message || data?.error || 'Failed to update support outreach status.');
+    }
+    return true;
   }
 };

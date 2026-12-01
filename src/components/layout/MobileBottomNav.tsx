@@ -1,13 +1,14 @@
 import React from 'react';
-import { LayoutDashboard, Package, Boxes, ShoppingBag } from 'lucide-react';
+import { LayoutDashboard, Package, Boxes, ShoppingBag, Mail } from 'lucide-react';
 import { AdminTab, useRouter } from '../../context/RouterContext';
 import { useStore } from '../../context/StoreContext';
 
 interface MobileBottomNavProps {
   onOpenSidebar?: () => void;
+  unreadEmailCount?: number;
 }
 
-export const MobileBottomNav: React.FC<MobileBottomNavProps> = () => {
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ unreadEmailCount = 0 }) => {
   const { currentTab, navigate } = useRouter();
   const { orders } = useStore();
 
@@ -17,6 +18,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = () => {
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
     { id: 'products', label: 'Catalog', icon: Package },
     { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined },
+    { id: 'inbox', label: 'Inbox', icon: Mail, badge: unreadEmailCount > 0 ? unreadEmailCount : undefined },
     { id: 'inventory', label: 'Stock', icon: Boxes },
   ];
 

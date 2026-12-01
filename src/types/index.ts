@@ -265,3 +265,26 @@ export interface DpdpTicket {
   createdAt: string;
   updatedAt?: string;
 }
+
+export type AccountDeletionStatus = 'pending_deletion' | 'restored' | 'completed' | 'failed';
+export type DeletionSupportContactStatus = 'pending_outreach' | 'contacted' | 'no_response' | 'resolved';
+
+export interface AccountDeletionRequest {
+  id: string;
+  userId?: string | null;
+  email: string;
+  fullName: string;
+  phone: string;
+  status: AccountDeletionStatus;
+  requestedAt: string;
+  scheduledDeletionAt: string;
+  restoredAt?: string | null;
+  completedAt?: string | null;
+  supportContactStatus: DeletionSupportContactStatus;
+  supportNotes: string;
+  grievanceTicketId: string;
+  retryCount: number;
+  lastError?: string | null;
+  remainingDays: number;
+  serverNow?: string;
+}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
-import { Customer, DpdpTicket } from '../types';
+import { Customer, DpdpTicket, AccountDeletionRequest, DeletionSupportContactStatus } from '../types';
 import { Modal } from '../components/common/Modal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { StatusBadge } from '../components/common/Badge';
@@ -40,7 +40,10 @@ export const Customers: React.FC = () => {
     addToast,
     dpdpTickets,
     updateDpdpTicketStatus,
-    refreshDpdpTickets
+    refreshDpdpTickets,
+    deletionRequests,
+    refreshDeletionRequests,
+    updateDeletionSupportStatus
   } = useStore();
   const [search, setSearch] = useState('');
   const [filterTab, setFilterTab] = useState<'all' | 'recent' | 'ordered' | 'dpdp'>('all');
@@ -50,6 +53,21 @@ export const Customers: React.FC = () => {
   const [ticketStatusInput, setTicketStatusInput] = useState<string>('open');
   const [ticketNotesInput, setTicketNotesInput] = useState<string>('');
   const [isSavingTicket, setIsSavingTicket] = useState<boolean>(false);
+  const [updatingDeletionId, setUpdatingDeletionId] = useState<string | null>(null);
+
+  const handleSupportOutreachChange = async (
+    req: AccountDeletionRequest,
+    nextStatus: DeletionSupportContactStatus
+  ) => {
+    setUpdatingDeletionId(req.id);
+    try {
+      await updateDeletionSupportStatus(req.id, nextStatus, req.supportNotes || '');
+    } catch (err: any) {
+      addToast(err?.message || 'Failed to update support outreach status.', 'error');
+    } finally {
+      setUpdatingDeletionId(null);
+    }
+  };
 
   // Analytical calculations
   const totalPatrons = customers.length;
@@ -388,6 +406,101 @@ export const Customers: React.FC = () => {
                 Resolved: <strong>{dpdpTickets.filter(t => t.status === 'resolved').length}</strong>
               </span>
             </div>
+          </div>
+
+          {/* Account Deletion & 90-Day Automated Recovery Queue */}
+          <div className="bg-white rounded-2xl border border-[#e6e1d6] p-4 sm:p-5 shadow-2xs space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
+              <div>
+                <h4 className="font-bold text-sm text-[#1c1b18] flex items-center gap-2">
+                  <span>Account Deletion Requests (90-Day Automated Lifecycle)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-800 border border-red-200 text-[10px] font-bold">
+                    {deletionRequests.filter(r => r.status === 'pending_deletion').length} Pending
+                  </span>
+                </h4>
+                <p className="text-[11.5px] text-gray-500 mt-0.5">
+                  Automated backend countdown continues independently. Support outreach is for customer feedback only and never pauses or resets the 90-day timer.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => refreshDeletionRequests()}
+                className="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-700 shrink-0 self-start sm:self-auto"
+              >
+                Sync Deletion Queue
+              </button>
+            </div>
+
+            {deletionRequests.length === 0 ? (
+              <p className="text-xs text-gray-500 py-2">No account deletion requests recorded.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {deletionRequests.map((req) => {
+                  const statusBadge =
+                    req.status === 'pending_deletion'
+                      ? 'bg-red-50 text-red-800 border-red-200'
+                      : req.status === 'restored'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : req.status === 'failed'
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-gray-100 text-gray-700 border-gray-200';
+
+                  return (
+                    <div key={req.id} className="p-3.5 rounded-xl border border-[#eee9de] bg-[#faf8f5] space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#1c1b18] truncate">{req.fullName || 'Customer'}</div>
+                          <div className="text-[11px] text-gray-600 truncate">{req.email}</div>
+                          {req.phone && <div className="text-[11px] text-gray-500">{req.phone}</div>}
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase shrink-0 ${statusBadge}`}>
+                          {req.status.replace('_', ' ')}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[#e6e1d6]/70 text-[11px]">
+                        <div>
+                          <span className="text-gray-400 block text-[10px] uppercase">Requested</span>
+                          <span className="font-semibold text-gray-800">
+                            {new Date(req.requestedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block text-[10px] uppercase">Scheduled</span>
+                          <span className="font-semibold text-gray-800">
+                            {new Date(req.scheduledDeletionAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-400 block text-[10px] uppercase">Remaining</span>
+                          <span className="font-bold text-[#9e3322]">
+                            {req.status === 'pending_deletion' ? `${req.remainingDays} days` : '—'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#e6e1d6]/70">
+                        <label htmlFor={`del-support-${req.id}`} className="text-[11px] font-semibold text-gray-600 shrink-0">
+                          Support Contact:
+                        </label>
+                        <select
+                          id={`del-support-${req.id}`}
+                          value={req.supportContactStatus}
+                          disabled={updatingDeletionId === req.id}
+                          onChange={(e) => handleSupportOutreachChange(req, e.target.value as DeletionSupportContactStatus)}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#d1d1d6] text-[11px] font-semibold text-[#1c1b18]"
+                        >
+                          <option value="pending_outreach">Pending Outreach</option>
+                          <option value="contacted">Contacted</option>
+                          <option value="no_response">No Response</option>
+                          <option value="resolved">Feedback Logged</option>
+                        </select>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Empty Tickets State */}

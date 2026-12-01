@@ -9,7 +9,9 @@ import {
   StoreSettings,
   OrderStatus,
   PreservationStage,
-  DpdpTicket
+  DpdpTicket,
+  AccountDeletionRequest,
+  DeletionSupportContactStatus
 } from '../types';
 import { productService, getDeletedProductIds } from '../services/productService';
 import { orderService } from '../services/orderService';
@@ -104,6 +106,9 @@ interface StoreContextType {
   dpdpTickets: DpdpTicket[];
   updateDpdpTicketStatus: (ticketId: string, status: string, notes?: string) => Promise<void>;
   refreshDpdpTickets: () => Promise<void>;
+  deletionRequests: AccountDeletionRequest[];
+  refreshDeletionRequests: () => Promise<void>;
+  updateDeletionSupportStatus: (requestId: string, status: DeletionSupportContactStatus, notes?: string) => Promise<void>;
   // Coupons
   addCoupon: (coupon: Omit<Coupon, 'id' | 'usageCount'>) => Promise<void> | void;
   editCoupon: (id: string, updates: Partial<Coupon>) => Promise<void> | void;
@@ -150,6 +155,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   });
   const [dpdpTickets, setDpdpTickets] = useState<DpdpTicket[]>(() => dpdpService.getTickets());
+  const [deletionRequests, setDeletionRequests] = useState<AccountDeletionRequest[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isLoadingDb, setIsLoadingDb] = useState<boolean>(false);
   const [dbConnectionState, setDbConnectionState] = useState<'connected' | 'syncing' | 'error' | 'disconnected'>(
@@ -203,12 +209,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsLoadingDb(true);
     setDbConnectionState('syncing');
     try {
-      const [liveProds, liveOrders, liveCust, liveMovements, liveDpdp, supaCouponsRes, supaSettingsRes, supaCatSettingsRes] = await Promise.allSettled([
+      const [liveProds, liveOrders, liveCust, liveMovements, liveDpdp, liveDeletions, supaCouponsRes, supaSettingsRes, supaCatSettingsRes] = await Promise.allSettled([
         productService.fetchFromSupabase(),
         orderService.fetchFromSupabase(),
         customerService.fetchFromSupabase(),
         inventoryService.fetchFromSupabase(),
         dpdpService.fetchFromSupabase(),
+        dpdpService.fetchDeletionRequests(),
         isSupabaseConfigured ? supabase.from('coupons').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: null, error: null }),
         isSupabaseConfigured ? supabase.from('settings').select('*') : Promise.resolve({ data: null, error: null }),
         isSupabaseConfigured ? supabase.from('categories').select('*').eq('id', 'store_settings_payload').maybeSingle() : Promise.resolve({ data: null, error: null })
@@ -221,6 +228,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (liveOrders.status === 'fulfilled') setOrders(liveOrders.value);
       if (liveCust.status === 'fulfilled') setCustomers(liveCust.value);
       if (liveDpdp.status === 'fulfilled') setDpdpTickets(liveDpdp.value);
+      if (liveDeletions.status === 'fulfilled') setDeletionRequests(liveDeletions.value);
       if (liveMovements.status === 'fulfilled') {
         setMovements(liveMovements.value);
       } else {
@@ -395,8 +403,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     } catch (e) {}
 
-    // 5. Supabase Realtime channel for live statutory DPDP grievances
+    // 5. Supabase Realtime channel for live statutory DPDP grievances & Account Deletion requests
     let dpdpSub: any = null;
+    let deletionSub: any = null;
     if (isSupabaseConfigured && supabase) {
       try {
         dpdpSub = supabase
@@ -406,6 +415,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             { event: '*', schema: 'public', table: 'dpdp_grievances' },
             () => {
               dpdpService.fetchFromSupabase().then(setDpdpTickets);
+            }
+          )
+          .subscribe();
+
+        deletionSub = supabase
+          .channel('public:account_deletion_requests:realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'account_deletion_requests' },
+            (payload: any) => {
+              if (payload?.eventType === 'INSERT') {
+                addToast('New customer account deletion request submitted (90-day countdown started).', 'info');
+              } else if (payload?.eventType === 'UPDATE' && payload?.new?.status === 'restored') {
+                addToast('Customer cancelled account deletion and restored their account.', 'success');
+              }
+              dpdpService.fetchDeletionRequests().then(setDeletionRequests);
             }
           )
           .subscribe();
@@ -424,6 +449,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return () => {
         if (channel) channel.close();
         if (dpdpSub && supabase) supabase.removeChannel(dpdpSub);
+        if (deletionSub && supabase) supabase.removeChannel(deletionSub);
         if (typeof window !== 'undefined') {
           window.removeEventListener('vk_admin_login', handleAdminLogin);
         }
@@ -581,6 +607,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshDpdpTickets = async () => {
     const fresh = await dpdpService.fetchFromSupabase();
     setDpdpTickets(fresh);
+  };
+
+  const refreshDeletionRequests = async () => {
+    const fresh = await dpdpService.fetchDeletionRequests();
+    setDeletionRequests(fresh);
+  };
+
+  const updateDeletionSupportStatus = async (
+    requestId: string,
+    status: DeletionSupportContactStatus,
+    notes: string = ''
+  ) => {
+    await dpdpService.updateDeletionSupportStatus(requestId, status, notes);
+    await refreshDeletionRequests();
+    logAudit('Account Deletion Support Updated', requestId, `Support status: ${status}`);
+    addToast('Support outreach status updated (90-day countdown unchanged).', 'success');
   };
 
   // Coupon Actions
@@ -1030,6 +1072,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         dpdpTickets,
         updateDpdpTicketStatus,
         refreshDpdpTickets,
+        deletionRequests,
+        refreshDeletionRequests,
+        updateDeletionSupportStatus,
         addCoupon,
         editCoupon,
         toggleCoupon,
