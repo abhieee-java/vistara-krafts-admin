@@ -2,7 +2,7 @@
 
 > **Brand Identity:** Vistāra Krafts Studio & Chemical Atelier (`@resin.art.memories`)  
 > **Sister Brand:** POTRY Contemporary Ceramic Studio  
-> **Headquarters & Studio:** 42 Craft Enclave, Indiranagar 100 Feet Road, Bengaluru, Karnataka, India (560001)  
+> **Headquarters & Studio:** Guwahati, Assam, India (781001)  
 > **Customer Storefront:** `https://vistara-krafts.vercel.app` (Target Domain: `https://vistarakrafts.com`)  
 > **Owner Admin Portal:** `https://vistara-krafts-admin.vercel.app` (Target Domain: To be configured by owner)  
 > **Backend & Database:** Supabase PostgreSQL 15+ (`supabase/schema.sql`) with Supabase Auth  

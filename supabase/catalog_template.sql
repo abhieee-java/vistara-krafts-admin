@@ -76,7 +76,7 @@ INSERT INTO public.products (
   '["9-inch Studio", "12-inch Heirloom Block"]'::jsonb,                   -- sizes
   'all',                                                                  -- gender
   'neutral',                                                              -- gender_affinity
-  'Detailed editorial product description. Hand-poured using optical grade resin in Bangalore studio with Pan-India delivery.', -- description
+  'Detailed editorial product description. Hand-poured using optical grade resin in Guwahati studio with Pan-India delivery.', -- description
   true                                                                    -- is_active
 )
 ON CONFLICT (sku) DO UPDATE SET

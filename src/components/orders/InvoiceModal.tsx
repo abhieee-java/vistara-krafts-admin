@@ -40,7 +40,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
                 <Sparkles className="w-3 h-3 text-[#cda851]" />
                 Resin Art Memories • Pan-India Atelier
               </p>
-              <p className="text-[11px] text-gray-400">GSTIN: 29AABCV1234F1Z5 • Bengaluru, KA</p>
+              <p className="text-[11px] text-gray-400">Guwahati, Assam 781001 • Pan-India Dispatch</p>
             </div>
             <div className="text-right">
               <span className="text-[10px] uppercase font-bold tracking-widest text-[#cda851] bg-[#1c1b18] px-2.5 py-1 rounded">
