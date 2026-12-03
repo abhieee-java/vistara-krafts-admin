@@ -179,7 +179,11 @@ export const orderService = {
               subtotal: Number(row.subtotal || 0),
               discountAmount: Number(row.discount ?? row.discount_amount ?? 0),
               couponCode: row.coupon_code || '',
-              shippingFee: Number(row.shipping_fee || 0),
+              shippingFee: (row.shipping_fee !== undefined && row.shipping_fee !== null)
+                ? Number(row.shipping_fee)
+                : (row.shippingFee !== undefined && row.shippingFee !== null)
+                ? Number(row.shippingFee)
+                : (Number(row.subtotal || 0) > 0 ? Math.max(0, Number(row.total ?? row.total_amount ?? 0) - Math.max(0, Number(row.subtotal || 0) - Number(row.discount ?? row.discount_amount ?? 0))) : 0),
               totalAmount: Number(row.total ?? row.total_amount ?? 0),
               orderStatus: (row.order_status || 'new') as OrderStatus,
               paymentStatus: row.payment_status || 'pending',

@@ -686,8 +686,10 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                 </div>
               )}
               <div className="flex justify-between text-gray-600">
-                <span>Express Delivery Charge</span>
-                <span>{order.shippingFee === 0 ? 'FREE' : `₹${order.shippingFee}`}</span>
+                <span>Delivery Charges ({Number(order.shippingFee || 0) === 0 ? 'Free Delivery' : (order.carrier || 'Express Delivery')})</span>
+                <span className={Number(order.shippingFee || 0) === 0 ? 'text-emerald-700 font-semibold' : ''}>
+                  {Number(order.shippingFee || 0) === 0 ? 'FREE (₹0.00)' : `₹${Number(order.shippingFee).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                </span>
               </div>
               <div className="pt-2 border-t border-[#e6e2d8] flex justify-between font-bold text-sm text-[#1c1b18]">
                 <span>Total Amount</span>

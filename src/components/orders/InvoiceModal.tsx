@@ -123,8 +123,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               </div>
             )}
             <div className="flex justify-between text-gray-600">
-              <span>Express Insured Shipping</span>
-              <span>{order.shippingFee === 0 ? 'FREE' : `₹${order.shippingFee}`}</span>
+              <span>Delivery Charges ({Number(order.shippingFee || 0) === 0 ? 'Free Delivery' : (order.carrier || 'Express Insured Shipping')})</span>
+              <span className={Number(order.shippingFee || 0) === 0 ? 'text-emerald-700 font-semibold' : ''}>
+                {Number(order.shippingFee || 0) === 0
+                  ? 'FREE (₹0.00)'
+                  : `₹${Number(order.shippingFee).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              </span>
             </div>
             <div className="flex justify-between font-bold text-base text-[#1c1b18] pt-2 border-t-2 border-[#1c1b18]">
               <span>Final Total Paid</span>
