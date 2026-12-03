@@ -50,14 +50,20 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
   const statuses: { label: string; value: string }[] = [
-    { label: 'All Orders', value: 'all' },
+    { label: 'All Active Orders', value: 'all' },
     { label: '🌸 Custom Floral Preservation', value: 'custom_preservation' },
     { label: 'Processing / Garland Pickup', value: 'processing' },
     { label: 'Shipped (In Transit)', value: 'shipped' },
     { label: 'Delivered', value: 'delivered' },
-    { label: 'Pending Verification', value: 'pending' },
+    { label: 'Failed / Pending Payments', value: 'unpaid_payments' },
     { label: 'Cancelled / Refunded', value: 'cancelled' }
   ];
+
+  const isUnpaidOrder = (o: Order) =>
+    o.orderStatus === 'pending_payment' ||
+    o.orderStatus === 'payment_failed' ||
+    o.paymentStatus === 'failed' ||
+    (o.paymentStatus === 'pending' && o.orderStatus === 'pending');
 
   const filteredOrders = orders.filter((o) => {
     const matchesSearch =
@@ -77,14 +83,18 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
       (o.items && o.items.some((i) => i.sku === 'RAM-CUSTOM-KEEP' || (i as any).isCustomPreservation || (i as any).customDetails))
     );
 
+    const unpaid = isUnpaidOrder(o);
+
     const matchesStatus =
-      statusFilter === 'all'
-        ? true
+      statusFilter === 'unpaid_payments'
+        ? unpaid
+        : statusFilter === 'all'
+        ? !unpaid
         : statusFilter === 'custom_preservation'
-        ? isCustomOrder
+        ? isCustomOrder && !unpaid
         : statusFilter === 'cancelled'
         ? o.orderStatus === 'cancelled' || o.orderStatus === 'refunded'
-        : o.orderStatus === statusFilter;
+        : o.orderStatus === statusFilter && !unpaid;
 
     return matchesSearch && matchesStatus;
   });
@@ -409,7 +419,13 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
                       <div className="font-bold text-sm text-[#1c1b18]">
                         ₹{ord.totalAmount.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-emerald-700 font-semibold uppercase">
+                      <div className={`text-[10px] font-semibold uppercase ${
+                        ord.paymentStatus === 'paid'
+                          ? 'text-emerald-700'
+                          : ord.paymentStatus === 'failed'
+                          ? 'text-red-700'
+                          : 'text-amber-700'
+                      }`}>
                         {ord.paymentMethod} • {ord.paymentStatus}
                       </div>
                     </td>

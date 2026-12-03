@@ -164,23 +164,34 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
             {/* Quick Status Bar */}
             <div className="p-3.5 sm:p-4 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] space-y-3">
+              {order.paymentStatus !== 'paid' && (
+                <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-medium">
+                  Payment not verified ({order.paymentStatus}). Fulfillment and dispatch are locked until a captured payment is verified.
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#1c1b18]">Fulfillment Status:</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {(['pending', 'processing', 'packed', 'shipped', 'delivered'] as OrderStatus[]).map(
-                    (st) => (
+                    (st) => {
+                      const isLocked = order.paymentStatus !== 'paid';
+                      return (
                       <button
                         key={st}
-                        onClick={() => onUpdateStatus(order.id, st)}
+                        disabled={isLocked}
+                        onClick={() => !isLocked && onUpdateStatus(order.id, st)}
                         className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-all ${
-                          order.orderStatus === st
+                          isLocked
+                            ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+                            : order.orderStatus === st
                             ? 'bg-[#1c1b18] text-[#cda851] shadow-sm'
                             : 'bg-white text-gray-600 border border-[#e6e2d8] hover:bg-gray-50'
                         }`}
                       >
                         {st}
                       </button>
-                    )
+                      );
+                    }
                   )}
                 </div>
               </div>

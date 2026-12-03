@@ -60,7 +60,7 @@ export interface Product {
   updatedAt: string;
 }
 
-export type OrderStatus = 'new' | 'pending' | 'processing' | 'packed' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
+export type OrderStatus = 'pending_payment' | 'payment_failed' | 'new' | 'pending' | 'processing' | 'packed' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 export type PaymentStatus = 'paid' | 'pending' | 'failed' | 'refunded';
 
 export interface OrderItem {
