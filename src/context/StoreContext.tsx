@@ -949,7 +949,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       total_coupons: coupons.length,
       freeShippingThreshold: activeThreshold,
       defaultCourier: settings.defaultCourier || 'DTDC Express',
-      announcementBarText: syncedAnnouncementText
+      announcementBarText: syncedAnnouncementText,
+      announcementBarActive: settings.announcementBarActive !== false
     };
 
     try {
@@ -1017,7 +1018,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             settings: {
               freeShippingThreshold: activeThreshold,
               defaultCourier: settings.defaultCourier || 'DTDC Express',
-              announcementBarText: syncedAnnouncementText
+              announcementBarText: syncedAnnouncementText,
+              announcementBarActive: settings.announcementBarActive !== false
             }
           });
           channel.close();

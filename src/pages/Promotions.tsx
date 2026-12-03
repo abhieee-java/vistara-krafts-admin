@@ -130,7 +130,14 @@ export const Promotions: React.FC = () => {
             <input
               type="checkbox"
               checked={isBarActive}
-              onChange={(e) => setIsBarActive(e.target.checked)}
+              onChange={(e) => {
+                const nextActive = e.target.checked;
+                setIsBarActive(nextActive);
+                updateSettings({
+                  announcementBarText: announcementText,
+                  announcementBarActive: nextActive,
+                });
+              }}
               className="w-4 h-4 accent-[#cda851] rounded cursor-pointer"
             />
             <span className="text-xs font-bold text-[#1c1b18]">Active on Store</span>
