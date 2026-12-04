@@ -115,7 +115,7 @@ interface StoreContextType {
   toggleCoupon: (id: string) => Promise<void> | void;
   deleteCoupon: (id: string) => Promise<void> | void;
   // Settings
-  updateSettings: (newSettings: Partial<StoreSettings>) => void;
+  updateSettings: (newSettings: Partial<StoreSettings>) => Promise<void> | void;
   // Live Storefront Release Publishing
   isPublishing: boolean;
   lastPublishedVersion: number | null;
@@ -738,6 +738,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toggleCoupon = async (id: string) => {
     const target = coupons.find((c) => c.id === id);
     if (!target) return;
+    const previousCoupons = coupons;
     const newActiveState = !target.isActive;
 
     const updated = coupons.map((c) => (c.id === id ? { ...c, isActive: newActiveState } : c));
@@ -751,8 +752,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           .update({ is_active: newActiveState })
           .eq('code', target.code);
 
-        if (error) console.warn('Supabase coupon toggle warning:', error.message);
-      } catch (err) {}
+        if (error) {
+          setCoupons(previousCoupons);
+          localStorage.setItem('vk_admin_coupons_v1', JSON.stringify(previousCoupons));
+          addToast(`Failed to update coupon "${target.code}" in database: ${error.message}`, 'error');
+          return;
+        }
+      } catch (err: any) {
+        setCoupons(previousCoupons);
+        localStorage.setItem('vk_admin_coupons_v1', JSON.stringify(previousCoupons));
+        addToast(`Failed to update coupon "${target.code}" in database: ${err?.message || 'Network error'}`, 'error');
+        return;
+      }
     }
 
     try {
@@ -768,6 +779,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const deleteCoupon = async (id: string) => {
     const target = coupons.find((c) => c.id === id);
+    const previousCoupons = coupons;
     const updated = coupons.filter((c) => c.id !== id);
     setCoupons(updated);
     localStorage.setItem('vk_admin_coupons_v1', JSON.stringify(updated));
@@ -779,8 +791,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           .delete()
           .eq('code', target.code);
 
-        if (error) console.warn('Supabase coupon delete warning:', error.message);
-      } catch (err) {}
+        if (error) {
+          setCoupons(previousCoupons);
+          localStorage.setItem('vk_admin_coupons_v1', JSON.stringify(previousCoupons));
+          addToast(`Failed to delete coupon "${target.code}" from database: ${error.message}`, 'error');
+          return;
+        }
+      } catch (err: any) {
+        setCoupons(previousCoupons);
+        localStorage.setItem('vk_admin_coupons_v1', JSON.stringify(previousCoupons));
+        addToast(`Failed to delete coupon "${target.code}" from database: ${err?.message || 'Network error'}`, 'error');
+        return;
+      }
     }
 
     try {
@@ -796,7 +818,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   // Settings
-  const updateSettings = (newSettings: Partial<StoreSettings>) => {
+  const updateSettings = async (newSettings: Partial<StoreSettings>) => {
+    const previousSettings = settings;
     let updated = { ...settings, ...newSettings, updated_at: new Date().toISOString() };
 
     // Auto-sync delivery price into announcementBarText whenever freeShippingThreshold is updated
@@ -811,7 +834,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // Save to live Supabase settings table & dynamic cloud backbone
     if (isSupabaseConfigured) {
-      // Dynamic cloud backbone payload (unrestricted RLS row in categories)
       const settingsPayload = {
         storeName: updated.storeName,
         brandTagline: updated.brandTagline,
@@ -826,65 +848,62 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         announcementBarActive: updated.announcementBarActive,
         updated_at: updated.updated_at
       };
-      supabase
-        .from('categories')
-        .upsert({
-          id: 'store_settings_payload',
-          slug: 'store_settings',
-          name: updated.storeName || 'Vistāra Krafts',
-          description: JSON.stringify(settingsPayload),
-          display_order: 0,
-          is_active: true
-        })
-        .then((res) => {
-          if (res.error) console.warn('Supabase categories store_settings_payload upsert warning:', res.error.message);
-        });
+
+      const dbOps: PromiseLike<{ error: { message: string } | null }>[] = [
+        supabase
+          .from('categories')
+          .upsert({
+            id: 'store_settings_payload',
+            slug: 'store_settings',
+            name: updated.storeName || 'Vistāra Krafts',
+            description: JSON.stringify(settingsPayload),
+            display_order: 0,
+            is_active: true
+          })
+      ];
 
       if (newSettings.announcementBarText !== undefined || newSettings.announcementBarActive !== undefined || newSettings.freeShippingThreshold !== undefined) {
-        supabase
-          .from('settings')
-          .upsert({
-            key: 'announcement_bar',
-            value: {
-              text: updated.announcementBarText,
-              enabled: updated.announcementBarActive !== false
-            },
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'key' })
-          .then((res) => {
-            if (res.error) console.warn('Supabase settings update warning:', res.error.message);
-          });
+        dbOps.push(
+          supabase
+            .from('settings')
+            .upsert({
+              key: 'announcement_bar',
+              value: {
+                text: updated.announcementBarText,
+                enabled: updated.announcementBarActive !== false
+              },
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'key' })
+        );
       }
       if (newSettings.freeShippingThreshold !== undefined || newSettings.defaultCourier !== undefined) {
-        supabase
-          .from('settings')
-          .upsert({
-            key: 'shipping',
-            value: {
-              free_shipping_threshold: Number(updated.freeShippingThreshold),
-              default_courier: updated.defaultCourier || 'DTDC Express',
-              standard_shipping_fee: 99,
-              express_shipping_fee: 299
-            },
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'key' })
-          .then((res) => {
-            if (res.error) console.warn('Supabase shipping settings update warning:', res.error.message);
-          });
+        dbOps.push(
+          supabase
+            .from('settings')
+            .upsert({
+              key: 'shipping',
+              value: {
+                free_shipping_threshold: Number(updated.freeShippingThreshold),
+                default_courier: updated.defaultCourier || 'DTDC Express',
+                standard_shipping_fee: 99,
+                express_shipping_fee: 299
+              },
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'key' })
+        );
       }
       if (newSettings.enableFloralTransformationSection !== undefined) {
-        supabase
-          .from('settings')
-          .upsert({
-            key: 'storefront_sections',
-            value: {
-              enable_floral_transformation: Boolean(updated.enableFloralTransformationSection)
-            },
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'key' })
-          .then((res) => {
-            if (res.error) console.warn('Supabase settings update warning:', res.error.message);
-          });
+        dbOps.push(
+          supabase
+            .from('settings')
+            .upsert({
+              key: 'storefront_sections',
+              value: {
+                enable_floral_transformation: Boolean(updated.enableFloralTransformationSection)
+              },
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'key' })
+        );
       }
       if (
         newSettings.storeName !== undefined ||
@@ -893,27 +912,46 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         newSettings.contactPhone !== undefined ||
         newSettings.instagramHandle !== undefined
       ) {
-        supabase
-          .from('settings')
-          .upsert({
-            key: 'store_info',
-            value: {
-              name: updated.storeName,
-              tagline: updated.brandTagline,
-              email: updated.contactEmail,
-              contactEmail: updated.contactEmail,
-              supportEmail: updated.contactEmail,
-              phone: updated.contactPhone,
-              contactPhone: updated.contactPhone,
-              supportPhone: updated.contactPhone,
-              instagram: updated.instagramHandle,
-              instagramHandle: updated.instagramHandle
-            },
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'key' })
-          .then((res) => {
-            if (res.error) console.warn('Supabase store_info settings update warning:', res.error.message);
-          });
+        dbOps.push(
+          supabase
+            .from('settings')
+            .upsert({
+              key: 'store_info',
+              value: {
+                name: updated.storeName,
+                tagline: updated.brandTagline,
+                email: updated.contactEmail,
+                contactEmail: updated.contactEmail,
+                supportEmail: updated.contactEmail,
+                phone: updated.contactPhone,
+                contactPhone: updated.contactPhone,
+                supportPhone: updated.contactPhone,
+                instagram: updated.instagramHandle,
+                instagramHandle: updated.instagramHandle
+              },
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'key' })
+        );
+      }
+
+      try {
+        const results = await Promise.all(dbOps);
+        const failed = results.find((r) => r && r.error);
+        if (failed?.error) {
+          setSettings(previousSettings);
+          localStorage.setItem('vk_admin_settings_v1', JSON.stringify(previousSettings));
+          localStorage.setItem('vk_settings_v1', JSON.stringify(previousSettings));
+          localStorage.setItem('ram_vk_settings_v2', JSON.stringify(previousSettings));
+          addToast(`Failed to sync settings to database: ${failed.error.message}`, 'error');
+          return;
+        }
+      } catch (err: any) {
+        setSettings(previousSettings);
+        localStorage.setItem('vk_admin_settings_v1', JSON.stringify(previousSettings));
+        localStorage.setItem('vk_settings_v1', JSON.stringify(previousSettings));
+        localStorage.setItem('ram_vk_settings_v2', JSON.stringify(previousSettings));
+        addToast(`Failed to sync settings to database: ${err?.message || 'Network error'}`, 'error');
+        return;
       }
     }
 
