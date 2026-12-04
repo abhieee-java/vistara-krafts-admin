@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.admin_security_config (
   id int PRIMARY KEY DEFAULT 1,
   resend_api_key text NOT NULL,
   alert_recipient text NOT NULL DEFAULT 'ad4064773@gmail.com',
-  from_email text NOT NULL DEFAULT 'Vistāra Security <welcome@vistarakrafts.com>',
+  from_email text NOT NULL DEFAULT 'Vistāra Security <security@vistarakrafts.com>',
   max_attempts int NOT NULL DEFAULT 5,
   lockout_minutes int NOT NULL DEFAULT 15,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -27,7 +27,7 @@ ALTER TABLE public.admin_security_config ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.admin_security_config FROM anon, authenticated;
 
 INSERT INTO public.admin_security_config (id, resend_api_key, alert_recipient, from_email, max_attempts, lockout_minutes)
-VALUES (1, 'YOUR_RESEND_API_KEY', 'ad4064773@gmail.com', 'Vistāra Security <welcome@vistarakrafts.com>', 5, 15)
+VALUES (1, 'YOUR_RESEND_API_KEY', 'ad4064773@gmail.com', 'Vistāra Security <security@vistarakrafts.com>', 5, 15)
 ON CONFLICT (id) DO UPDATE SET
   alert_recipient = EXCLUDED.alert_recipient,
   from_email = EXCLUDED.from_email,

@@ -73,7 +73,8 @@ test('Admin Resend Receiving API Backend & UI Integration Suite', async (t) => {
 
     const calls = [];
     global.fetch = async (url, init = {}) => {
-      calls.push({ url: String(url), auth: init.headers?.Authorization || init.headers?.authorization });
+      const payload = String(url).endsWith('/emails') ? JSON.parse(init.body || '{}') : null;
+      calls.push({ url: String(url), sentPayload: payload, auth: init.headers?.Authorization || init.headers?.authorization });
       if (String(url).includes('/rest/v1/rpc/get_admin_orders')) {
         return { ok: true, json: async () => [] };
       }
@@ -148,7 +149,9 @@ test('Admin Resend Receiving API Backend & UI Integration Suite', async (t) => {
     assert.strictEqual(detailRes.body.data.html, '<p>Hello studio!</p>');
     assert.strictEqual(detailRes.body.data.attachments[0].filename, 'bouquet.jpg');
 
-    // 3c. Reply
+    // 3c. Reply (even if generic RESEND_FROM_EMAIL points to welcome@, reply must use support@)
+    const prevFrom = process.env.RESEND_FROM_EMAIL;
+    process.env.RESEND_FROM_EMAIL = 'Vistāra Krafts <welcome@vistarakrafts.com>';
     const replyRes = createMockRes();
     await handler({
       method: 'POST',
@@ -156,8 +159,15 @@ test('Admin Resend Receiving API Backend & UI Integration Suite', async (t) => {
       headers: { authorization: 'Bearer valid_owner_session_xyz' },
       body: { to: 'customer@example.com', subject: 'Re: Bridal Varmala Order Question', text: 'We received your message!' }
     }, replyRes);
+    if (prevFrom === undefined) delete process.env.RESEND_FROM_EMAIL;
+    else process.env.RESEND_FROM_EMAIL = prevFrom;
     assert.strictEqual(replyRes.statusCode, 200);
     assert.strictEqual(replyRes.body.data.id, 'sent_999');
+    assert.strictEqual(replyRes.body.from, 'Vistāra Krafts Support <support@vistarakrafts.com>');
+    const sentCall = calls.find((c) => c.sentPayload);
+    assert.ok(sentCall, 'Expected Resend /emails payload');
+    assert.strictEqual(sentCall.sentPayload.from, 'Vistāra Krafts Support <support@vistarakrafts.com>');
+    assert.strictEqual(sentCall.sentPayload.reply_to, 'support@vistarakrafts.com');
 
     // Verify server-side Resend auth header was sent only to Resend and never leaked in response
     const resendCalls = calls.filter((c) => c.url.startsWith('https://api.resend.com'));

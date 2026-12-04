@@ -148,9 +148,15 @@ export default async function handler(req, res) {
       });
     }
 
-    const fromEmail = (process.env.RESEND_FROM_EMAIL || 'Vistāra Krafts <support@vistarakrafts.com>').trim();
+    const supportOverride = (process.env.RESEND_SUPPORT_FROM_EMAIL || '').trim();
+    const legacyOverride = (process.env.RESEND_FROM_EMAIL || '').trim();
+    const fromEmail =
+      supportOverride ||
+      (legacyOverride && legacyOverride.toLowerCase().includes('support@') ? legacyOverride : '') ||
+      'Vistāra Krafts Support <support@vistarakrafts.com>';
     const sendPayload = {
       from: fromEmail,
+      reply_to: 'support@vistarakrafts.com',
       to: toList,
       subject,
       text: text || undefined,
@@ -163,7 +169,7 @@ export default async function handler(req, res) {
       body: JSON.stringify(sendPayload)
     });
 
-    return res.status(200).json({ success: true, data: sent });
+    return res.status(200).json({ success: true, data: sent, from: fromEmail });
   } catch (err) {
     const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
     return res.status(status).json({

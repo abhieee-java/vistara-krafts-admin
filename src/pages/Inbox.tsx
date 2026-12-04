@@ -570,8 +570,13 @@ export const Inbox: React.FC<InboxProps> = ({ onUnreadCountChange }) => {
                 {/* Inline Reply Composer */}
                 {isReplyOpen && (
                   <form onSubmit={handleSendReply} className="p-3.5 rounded-xl bg-[#fcf8ef] border border-[#e8d8b8] space-y-2.5">
-                    <div className="text-xs font-semibold text-[#1c1b18]">
-                      Reply to {(selectedDetail.reply_to && selectedDetail.reply_to[0]) || selectedDetail.from}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-semibold text-[#1c1b18]">
+                        Reply to {(selectedDetail.reply_to && selectedDetail.reply_to[0]) || selectedDetail.from}
+                      </div>
+                      <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white border border-[#e6e1d6] text-[#6e6a61]">
+                        From: support@vistarakrafts.com
+                      </span>
                     </div>
                     <input
                       type="text"

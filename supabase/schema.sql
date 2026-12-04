@@ -592,6 +592,6 @@ ON CONFLICT (code) DO NOTHING;
 INSERT INTO public.settings (key, value, description)
 VALUES
   ('announcement_bar', '{"text": "✨ Festive Atelier Drop: Free Pan-India Express Delivery on Orders Over ₹1,999", "enabled": true}'::jsonb, 'Storefront top notification ribbon'),
-  ('store_info', '{"name": "Vistāra Krafts Studio", "email": "studio@vistarakrafts.com", "phone": "+91 98765 43210", "gst_number": "29AAAAA0000A1Z5"}'::jsonb, 'Official studio legal & contact metadata'),
+  ('store_info', '{"name": "Vistāra Krafts Studio", "email": "support@vistarakrafts.com", "phone": "+91 70022 70886", "gst_number": "29AAAAA0000A1Z5"}'::jsonb, 'Official studio legal & contact metadata'),
   ('shipping', '{"free_shipping_threshold": 1999, "standard_shipping_fee": 149, "express_shipping_fee": 299}'::jsonb, 'Pan-India shipping rates & thresholds')
 ON CONFLICT (key) DO NOTHING;

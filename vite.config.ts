@@ -5,7 +5,7 @@ import inboundEmailsHandler from './api/inbound-emails.js';
 function adminApiDevPlugin(mode) {
   const env = loadEnv(mode, process.cwd(), '');
   // Populate server-only env vars on Node process without exposing them to client bundle
-  for (const key of ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY']) {
+  for (const key of ['RESEND_API_KEY', 'RESEND_SUPPORT_FROM_EMAIL', 'RESEND_FROM_EMAIL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY']) {
     if (env[key] && !process.env[key]) {
       process.env[key] = env[key];
     }
