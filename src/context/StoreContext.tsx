@@ -221,11 +221,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isSupabaseConfigured ? supabase.from('categories').select('*').eq('id', 'store_settings_payload').maybeSingle() : Promise.resolve({ data: null, error: null })
       ]);
 
-      const anySuccess = liveProds.status === 'fulfilled' || liveOrders.status === 'fulfilled' || liveCust.status === 'fulfilled';
-      setDbConnectionState(anySuccess ? 'connected' : 'error');
+      const ordersFailed = liveOrders.status === 'rejected';
+      const anySuccess = !ordersFailed && (liveProds.status === 'fulfilled' || liveOrders.status === 'fulfilled' || liveCust.status === 'fulfilled');
+      setDbConnectionState(ordersFailed ? 'error' : (anySuccess ? 'connected' : 'error'));
 
       if (liveProds.status === 'fulfilled') setProducts(liveProds.value);
-      if (liveOrders.status === 'fulfilled') setOrders(liveOrders.value);
+      if (liveOrders.status === 'fulfilled') {
+        setOrders(liveOrders.value);
+      } else {
+        addToast('Could not fetch authoritative orders from Supabase. Retrying connection recommended.', 'error');
+      }
       if (liveCust.status === 'fulfilled') setCustomers(liveCust.value);
       if (liveDpdp.status === 'fulfilled') setDpdpTickets(liveDpdp.value);
       if (liveDeletions.status === 'fulfilled') setDeletionRequests(liveDeletions.value);
@@ -390,7 +395,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             setCoupons(ev.data.coupons);
           } else if (ev.data.type === 'ORDER_PLACED') {
             addToast('New patron order placed on storefront!', 'info');
-            orderService.fetchFromSupabase().then(setOrders);
+            orderService.fetchFromSupabase().then(setOrders).catch((err) => {
+              addToast(err?.message || 'Failed to sync new order from Supabase', 'error');
+            });
           } else if (ev.data.type === 'DPDP_TICKET_SUBMITTED') {
             addToast('New statutory DPDP Grievance Ticket received!', 'info');
             dpdpService.fetchFromSupabase().then(setDpdpTickets);
@@ -403,11 +410,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     } catch (e) {}
 
-    // 5. Supabase Realtime channel for live statutory DPDP grievances & Account Deletion requests
+    // 5. Supabase Realtime channel for live orders, DPDP grievances & Account Deletion requests
+    let ordersSub: any = null;
     let dpdpSub: any = null;
     let deletionSub: any = null;
     if (isSupabaseConfigured && supabase) {
       try {
+        ordersSub = supabase
+          .channel('public:orders:realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'orders' },
+            () => {
+              orderService.fetchFromSupabase().then(setOrders).catch(() => {});
+            }
+          )
+          .subscribe();
+
         dpdpSub = supabase
           .channel('public:dpdp_grievances:realtime')
           .on(
@@ -448,6 +467,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       return () => {
         if (channel) channel.close();
+        if (ordersSub && supabase) supabase.removeChannel(ordersSub);
         if (dpdpSub && supabase) supabase.removeChannel(dpdpSub);
         if (deletionSub && supabase) supabase.removeChannel(deletionSub);
         if (typeof window !== 'undefined') {
@@ -503,7 +523,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Orders Actions
   const updateOrderStatus = (orderId: string, status: OrderStatus, note?: string) => {
-    const updated = orderService.updateStatus(orderId, status, note);
+    const updated = orderService.updateStatus(orderId, status, note, (errMsg) => {
+      setOrders(orderService.getOrders());
+      addToast(`Database sync failed for ${orderId}: ${errMsg}`, 'error');
+    });
     setOrders(orderService.getOrders());
     logAudit('Order Status Updated', updated.orderNumber, `New status: ${status}. Note: ${note || 'None'}`);
     addToast(`Order ${updated.orderNumber} updated to ${status}`);
@@ -514,7 +537,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     carrier: string,
     trackingNumber: string
   ) => {
-    const updated = orderService.updateTracking(orderId, carrier, trackingNumber);
+    const updated = orderService.updateTracking(orderId, carrier, trackingNumber, (errMsg) => {
+      setOrders(orderService.getOrders());
+      addToast(`Database sync failed for tracking on ${orderId}: ${errMsg}`, 'error');
+    });
     setOrders(orderService.getOrders());
     logAudit(
       'Tracking Added',
@@ -525,7 +551,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const cancelOrder = (orderId: string, reason?: string) => {
-    const updated = orderService.cancelOrder(orderId, reason);
+    const updated = orderService.updateStatus(orderId, 'cancelled', reason || 'Cancelled by Store Owner', (errMsg) => {
+      setOrders(orderService.getOrders());
+      addToast(`Database sync failed cancelling ${orderId}: ${errMsg}`, 'error');
+    });
     setOrders(orderService.getOrders());
     logAudit('Order Cancelled', updated.orderNumber, `Reason: ${reason || 'Owner decision'}`);
     addToast(`Order ${updated.orderNumber} cancelled`, 'error');
