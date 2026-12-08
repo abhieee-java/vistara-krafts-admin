@@ -150,6 +150,8 @@ export interface Order {
   shippingAddress: ShippingAddress;
   carrier?: 'DTDC Express' | 'Speed Post' | 'Delhivery' | string;
   trackingNumber?: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
   notes?: string;
   isCustomPreservation?: boolean;
   preservationStage?: PreservationStage;

@@ -28,14 +28,25 @@ function isMockOrTestOrder(row: any): boolean {
   );
 }
 
-async function safeDbExec(action: () => PromiseLike<any>, desc: string) {
+async function safeDbExec(
+  action: () => PromiseLike<any>,
+  desc: string,
+  onFailure?: (msg: string) => void
+): Promise<boolean> {
   try {
     const res = await action();
     if (res && res.error) {
-      console.warn(`Supabase ${desc} warning:`, res.error.message);
+      const msg = res.error.message || String(res.error);
+      console.warn(`Supabase ${desc} error:`, msg);
+      if (onFailure) onFailure(msg);
+      return false;
     }
+    return true;
   } catch (err: any) {
-    console.error(`Supabase ${desc} exception:`, err?.message || err);
+    const msg = err?.message || String(err);
+    console.error(`Supabase ${desc} exception:`, msg);
+    if (onFailure) onFailure(msg);
+    return false;
   }
 }
 
@@ -133,8 +144,8 @@ export const orderService = {
         if (!error && Array.isArray(data)) {
           orderRows = data;
         } else if (error) {
-          console.warn('[orderService] Supabase orders fallback notice:', error.message);
-          return this.getOrders();
+          console.error('[orderService] Supabase orders fetch failed:', error.message);
+          throw new Error(`Unable to fetch authoritative orders from Supabase: ${error.message}`);
         }
       }
 
@@ -155,6 +166,11 @@ export const orderService = {
             );
             const customDetails = row.custom_details || row.customDetails || (Array.isArray(row.items) ? (row.items.find((i: any) => i.customDetails)?.customDetails || null) : null);
             const preservationStage = row.preservation_stage || row.preservationStage || (isCustom ? 'Floral Awaiting Pickup' : undefined);
+            const rawTracking = String(row.tracking_number || '').trim();
+            const isLegacyRzpTracking = /^order_[A-Za-z0-9]+$/.test(rawTracking);
+            const cleanTracking = isLegacyRzpTracking ? '' : rawTracking;
+            const rzpOrderId = row.razorpay_order_id || row.razorpayOrderId || (isLegacyRzpTracking ? rawTracking : '');
+            const rzpPaymentId = row.razorpay_payment_id || row.razorpayPaymentId || '';
 
             return {
               id: String(row.id),
@@ -197,7 +213,9 @@ export const orderService = {
                 pincode: row.pincode || ''
               },
               carrier: (row.courier || row.carrier || 'DTDC Express') as any,
-              trackingNumber: row.tracking_number || '',
+              trackingNumber: cleanTracking,
+              razorpayOrderId: rzpOrderId,
+              razorpayPaymentId: rzpPaymentId,
               notes: row.notes || '',
               isCustomPreservation: isCustom,
               preservationStage: preservationStage as PreservationStage | undefined,
@@ -208,10 +226,10 @@ export const orderService = {
                   timestamp: row.created_at || new Date().toISOString(),
                   note: isCustom ? 'Custom Keepsake Commission booked' : 'Order placed by patron'
                 },
-                ...(row.tracking_number ? [{
+                ...(cleanTracking ? [{
                   status: 'shipped' as OrderStatus,
                   timestamp: row.updated_at || row.created_at || new Date().toISOString(),
-                  note: `Dispatched via ${row.courier || row.carrier || 'courier'} (AWB: ${row.tracking_number})`
+                  note: `Dispatched via ${row.courier || row.carrier || 'courier'} (AWB: ${cleanTracking})`
                 }] : [])
               ],
               createdAt: row.created_at || new Date().toISOString(),
@@ -222,11 +240,11 @@ export const orderService = {
         this.saveOrders(orders);
         return orders;
       }
-    } catch (e) {
+      throw new Error('Supabase returned an invalid orders payload.');
+    } catch (e: any) {
       console.error('Orders sync error:', e);
+      throw e instanceof Error ? e : new Error(String(e));
     }
-
-    return this.getOrders();
   },
 
   saveOrders(orders: Order[]): void {
@@ -243,8 +261,9 @@ export const orderService = {
     } catch (e) {}
   },
 
-  updateStatus(orderId: string, status: OrderStatus, note?: string): Order {
-    const orders = this.getOrders();
+  updateStatus(orderId: string, status: OrderStatus, note?: string, onSyncError?: (msg: string) => void): Order {
+    const prevOrders = this.getOrders();
+    const orders = [...prevOrders];
     const idx = orders.findIndex((o) => o.id === orderId || o.orderNumber === orderId);
     if (idx === -1) throw new Error('Order not found');
 
@@ -322,15 +341,20 @@ export const orderService = {
           }
           return { data, error: null };
         },
-        'update order status'
+        'update order status',
+        (errMsg) => {
+          this.saveOrders(prevOrders);
+          if (onSyncError) onSyncError(errMsg);
+        }
       );
     }
 
     return updated;
   },
 
-  updateTracking(orderId: string, carrier: string, trackingNumber: string): Order {
-    const orders = this.getOrders();
+  updateTracking(orderId: string, carrier: string, trackingNumber: string, onSyncError?: (msg: string) => void): Order {
+    const prevOrders = this.getOrders();
+    const orders = [...prevOrders];
     const idx = orders.findIndex((o) => o.id === orderId || o.orderNumber === orderId);
     if (idx === -1) throw new Error('Order not found');
 
@@ -397,7 +421,11 @@ export const orderService = {
           }
           return { data, error: null };
         },
-        'update order tracking'
+        'update order tracking',
+        (errMsg) => {
+          this.saveOrders(prevOrders);
+          if (onSyncError) onSyncError(errMsg);
+        }
       );
     }
 
