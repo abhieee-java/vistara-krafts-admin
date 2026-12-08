@@ -134,6 +134,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               <span>Final Total Paid</span>
               <span>₹{order.totalAmount.toLocaleString()}</span>
             </div>
+            <p className="text-[10px] text-gray-500 text-right pt-1">
+              All product prices are inclusive of applicable GST.
+            </p>
           </div>
 
           {/* Footer note */}
