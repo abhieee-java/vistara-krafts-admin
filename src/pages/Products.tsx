@@ -124,7 +124,7 @@ export const Products: React.FC<ProductsProps> = ({
         <div className="my-6">
           <EmptyState
             icon={Sparkles}
-            title="Your Atelier Catalog is Ready"
+            title="No Products Yet"
             description="Zero mock data active. Only real products created in this portal or imported into your Supabase database will appear here and on the live storefront."
             action={{
               label: 'Add First Product',
@@ -495,7 +495,7 @@ export const Products: React.FC<ProductsProps> = ({
             setDeletingProductId(null);
           }
         }}
-        title="Delete Product from Atelier"
+        title="Delete Product"
         message="Are you sure you want to delete this product? This will remove it from the catalog and the live storefront."
         confirmLabel="Yes, Delete Product"
         confirmVariant="danger"

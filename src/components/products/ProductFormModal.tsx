@@ -463,7 +463,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 >
                   <option value="casting">Resin &amp; Hardener Kits (3:1 Optical Casting)</option>
                   <option value="deep_pour">Resin &amp; Hardener Kits (2:1 Deep Pour River)</option>
-                  <option value="keepsakes">Artisan Keepsakes &amp; Preservation Blocks</option>
+                  <option value="keepsakes">Keepsakes &amp; Preservation Blocks</option>
                   <option value="molds">Silicone Molds &amp; Frames</option>
                   <option value="pigments">Pigments, Pastes &amp; Metallic Inks</option>
                   <option value="accessories">Tools, Torches &amp; Safety Gear</option>

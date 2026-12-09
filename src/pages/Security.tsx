@@ -21,7 +21,7 @@ export const Security: React.FC = () => {
           </div>
           <div>
             <h3 className="font-serif font-bold text-sm text-[#1c1b18]">
-              Single-Owner Protected Console
+              Store Owner Access
             </h3>
             <p className="text-xs text-gray-500">
               Authenticated Owner: <strong>{user?.email || 'owner@vistarakrafts.com'}</strong> • Mode: Isolated Master Admin Auth

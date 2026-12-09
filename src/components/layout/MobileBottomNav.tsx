@@ -16,7 +16,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ unreadEmailCou
 
   const tabs: { id: AdminTab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
-    { id: 'products', label: 'Catalog', icon: Package },
+    { id: 'products', label: 'Products', icon: Package },
     { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined },
     { id: 'inbox', label: 'Inbox', icon: Mail, badge: unreadEmailCount > 0 ? unreadEmailCount : undefined },
     { id: 'inventory', label: 'Stock', icon: Boxes },

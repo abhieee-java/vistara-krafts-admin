@@ -59,7 +59,7 @@ export const SystemHealth: React.FC = () => {
             </h3>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            Real-time telemetry and network ping across Supabase, Cloudinary, Razorpay &amp; Storefront Bridge.
+            Check connections to Supabase, Cloudinary, Razorpay, and the online store.
           </p>
         </div>
 
@@ -81,7 +81,7 @@ export const SystemHealth: React.FC = () => {
             className="interactive-btn px-4 py-2 rounded-xl bg-[#23211d] text-[#cda851] text-xs font-bold hover:bg-[#33302a] active:scale-95 transition-all shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
-            <span>{isChecking ? 'Running Pings...' : 'Run Diagnostics'}</span>
+            <span>{isChecking ? 'Checking Connections...' : 'Check Connections'}</span>
           </button>
         </div>
       </div>
@@ -90,7 +90,7 @@ export const SystemHealth: React.FC = () => {
       <div className="p-4 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] flex items-center justify-between text-xs">
         <div className="flex items-center gap-2 font-medium text-gray-700">
           <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse" />
-          <span>Catalog Mode: <strong>Live Database Only (Strict Zero Mock Data)</strong></span>
+          <span>Product Source: <strong>Live Database</strong></span>
           <span className="text-gray-400">|</span>
           <span>{products.length} product(s) active</span>
         </div>
@@ -195,7 +195,7 @@ export const SystemHealth: React.FC = () => {
             <span>Cloudinary cloud <code>{CLOUDINARY_CLOUD_NAME}</code> (Direct SHA-1 Signed API • No preset required).</span>
           </div>
           <div className="p-3 bg-white rounded-xl border border-[#e6e2d8]">
-            <span className="font-bold text-[#1c1b18] block mb-1">Storefront Synchronization:</span>
+            <span className="font-bold text-[#1c1b18] block mb-1">Online Store Sync:</span>
             <span>Automated 2-way CDC sync engine between Owner Portal and Storefront catalog.</span>
           </div>
         </div>
@@ -208,7 +208,7 @@ export const SystemHealth: React.FC = () => {
           <h5 className="font-bold text-xs text-[#1c1b18]">Vercel &amp; Cloud Environment Variables</h5>
         </div>
         <p className="text-[11px] text-gray-600 leading-relaxed">
-          The admin console automatically resolves both standard production names (<code>SUPABASE_URL</code>, <code>CLOUDINARY_CLOUD_NAME</code>, etc.) and Vite-prefixed names (<code>VITE_SUPABASE_URL</code>). All configured variables in Vercel or local <code>.env</code> are bound securely to system telemetry.
+          The admin site accepts both standard settings (<code>SUPABASE_URL</code>, <code>CLOUDINARY_CLOUD_NAME</code>, etc.) and settings with the VITE_ prefix (<code>VITE_SUPABASE_URL</code>). Connection checks use the settings from Vercel or your local <code>.env</code> file.
         </p>
       </div>
     </div>

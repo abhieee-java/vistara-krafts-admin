@@ -46,11 +46,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'products', label: 'Products & Catalog', icon: Package },
+    { id: 'products', label: 'Products', icon: Package },
     { id: 'inventory', label: 'Inventory & Stock', icon: Boxes },
-    { id: 'orders', label: 'Orders & Dispatch', icon: ShoppingBag },
+    { id: 'orders', label: 'Orders & Shipping', icon: ShoppingBag },
     { id: 'inbox', label: 'Inbox & Emails', icon: Mail, badge: unreadEmailCount > 0 ? unreadEmailCount : undefined },
-    { id: 'grievances', label: 'Grievances', icon: ShieldCheck, badge: openGrievancesCount > 0 ? openGrievancesCount : undefined },
+    { id: 'grievances', label: 'Support', icon: ShieldCheck, badge: openGrievancesCount > 0 ? openGrievancesCount : undefined },
     { id: 'customers', label: 'Customer Directory', icon: Users },
     { id: 'promotions', label: 'Coupons & Banners', icon: Ticket },
     { id: 'analytics', label: 'Analytics & Sales', icon: BarChart3 },
@@ -88,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </h1>
               <span className="text-[10px] text-[#cda851] font-medium tracking-wider uppercase flex items-center gap-1">
                 <Sparkles className="w-2.5 h-2.5" />
-                Owner Portal
+                Admin
               </span>
             </div>
           </div>

@@ -265,7 +265,7 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
               {ord.items.map((it, idx) => (
                 <div key={idx} className="flex items-center justify-between text-gray-700">
                   <span className="truncate max-w-[200px]">
-                    {it.quantity}x {it.productName || (it as any).name || 'Artisan Craft Item'}
+                    {it.quantity}x {it.productName || (it as any).name || 'Product'}
                   </span>
                   <span className="font-mono text-[11px]">₹{it.totalPrice.toLocaleString()}</span>
                 </div>
@@ -294,7 +294,7 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
                 className="flex-1 py-2 px-3 rounded-xl bg-[#1c1b18] text-[#cda851] text-xs font-bold hover:bg-[#2c2924] transition-colors flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>Details &amp; Dispatch</span>
+                <span>Details &amp; Shipping</span>
               </button>
               <button
                 onClick={() => setInvoiceOrder(ord)}
@@ -405,7 +405,7 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
                     {/* Items */}
                     <td className="py-3.5 px-3 max-w-xs">
                       <div className="truncate font-medium text-gray-700">
-                        {ord.items.map((i) => `${i.quantity}x ${i.productName || (i as any).name || 'Artisan Craft Item'}`).join(', ')}
+                        {ord.items.map((i) => `${i.quantity}x ${i.productName || (i as any).name || 'Product'}`).join(', ')}
                       </div>
                       {ord.items.some((i) => i.customNote) && (
                         <span className="inline-block mt-0.5 text-[9px] font-bold text-amber-800 bg-amber-50 px-1 rounded border border-amber-200">

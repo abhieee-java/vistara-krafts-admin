@@ -88,7 +88,7 @@ export const inventoryService = {
             id: row.id || 'mov-' + Date.now().toString(36),
             timestamp: row.created_at || new Date().toISOString(),
             productId: row.product_id,
-            productName: prod?.shortName || prod?.name || row.sku || 'Atelier Product',
+            productName: prod?.shortName || prod?.name || row.sku || 'Product',
             sku: row.sku,
             change: Number(row.change || 0),
             newStock: Number(row.new_stock || 0),

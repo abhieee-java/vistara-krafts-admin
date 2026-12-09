@@ -38,9 +38,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               </div>
               <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-[#cda851]" />
-                Resin Art Memories • Pan-India Atelier
+                Resin Art • Shipping Across India
               </p>
-              <p className="text-[11px] text-gray-400">Guwahati, Assam 781001 • Pan-India Dispatch</p>
+              <p className="text-[11px] text-gray-400">Guwahati, Assam 781001 • Shipping Across India</p>
             </div>
             <div className="text-right">
               <span className="text-[10px] uppercase font-bold tracking-widest text-[#cda851] bg-[#1c1b18] px-2.5 py-1 rounded">
@@ -72,7 +72,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
             </div>
             <div className="text-left sm:text-right">
               <p className="font-bold text-gray-400 uppercase tracking-wider text-[10px]">
-                Dispatch Details:
+                Shipping Details:
               </p>
               <p className="text-gray-700 mt-1">Courier: {order.carrier || 'Delhivery Express'}</p>
               <p className="text-gray-700">AWB Tracking: {order.trackingNumber || 'Pending'}</p>
@@ -95,7 +95,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, isOpen, onClo
               {order.items.map((it, i) => (
                 <tr key={i} className="py-3">
                   <td className="py-3 pr-2">
-                    <p className="font-bold text-[#1c1b18]">{it.productName || (it as any).name || 'Artisan Craft Material'}</p>
+                    <p className="font-bold text-[#1c1b18]">{it.productName || (it as any).name || 'Product'}</p>
                     {it.variantLabel && (
                       <p className="text-[11px] text-gray-500">Edition: {it.variantLabel}</p>
                     )}

@@ -76,7 +76,7 @@ const AdminPortalApp: React.FC = () => {
       <div className="min-h-screen bg-[#1c1b18] text-[#cda851] flex items-center justify-center font-serif text-lg">
         <div className="flex items-center gap-3">
           <div className="w-4 h-4 rounded-full border-2 border-[#cda851] border-t-transparent animate-spin" />
-          <span>Loading Vistāra Krafts Console...</span>
+          <span>Loading Vistāra Krafts...</span>
         </div>
       </div>
     );

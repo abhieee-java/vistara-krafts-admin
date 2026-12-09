@@ -587,8 +587,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const updateCustomArtisanNotes = (orderId: string, notes: string) => {
     const updated = orderService.updateCustomArtisanNotes(orderId, notes);
     setOrders(orderService.getOrders());
-    logAudit('Artisan Lab Notes Saved', updated.orderNumber, 'Notes updated');
-    addToast(`Artisan notes saved for ${updated.orderNumber}`);
+    logAudit('Order Notes Saved', updated.orderNumber, 'Notes updated');
+    addToast(`Order notes saved for ${updated.orderNumber}`);
   };
 
   const clearAllOrders = () => {
