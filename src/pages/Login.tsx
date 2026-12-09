@@ -83,9 +83,11 @@ export const Login: React.FC = () => {
         <div className="text-center space-y-3 mb-8">
           <div className="relative inline-flex items-center justify-center">
             <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-[#cda851]/30 to-[#9e3322]/20 blur-md" />
-            <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#dfc27d] via-[#cda851] to-[#99792e] text-[#1c1b18] font-serif font-black text-2xl shadow-xl flex items-center justify-center border border-[#fff2cb]/40">
-              VK
-            </div>
+            <img
+              src="/vistara-krafts-logo.jpg"
+              alt=""
+              className="relative w-16 h-16 rounded-2xl object-contain shadow-xl border border-[#fff2cb]/40"
+            />
           </div>
 
           <div>

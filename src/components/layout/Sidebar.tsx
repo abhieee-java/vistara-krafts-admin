@@ -77,9 +77,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand Header */}
         <div className="p-4 sm:p-5 border-b border-[#2d2a24] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#cda851] to-[#a38032] flex items-center justify-center text-[#1c1b18] font-serif font-black text-sm shadow-md">
-              VK
-            </div>
+            <img
+              src="/vistara-krafts-logo.jpg"
+              alt=""
+              className="w-9 h-9 rounded-xl object-contain shadow-md"
+            />
             <div>
               <h1 className="font-serif font-bold text-sm text-[#f9f8f5] tracking-wide leading-tight">
                 Vistāra Krafts
