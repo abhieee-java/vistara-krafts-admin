@@ -29,6 +29,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
   const [category, setCategory] = useState('Varmala Frames');
   const [shortDescription, setShortDescription] = useState('');
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [basePrice, setBasePrice] = useState<string>('0');
+  const [priceLabel, setPriceLabel] = useState<string>('Quote on review');
   const [photos, setPhotos] = useState<string[]>([]);
   const [specFields, setSpecFields] = useState<StudioSpecField[]>([]);
   const [urlInput, setUrlInput] = useState('');
@@ -43,6 +45,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setCategory(piece.category || 'Varmala Frames');
       setShortDescription(piece.shortDescription || '');
       setStatus(piece.status === 'published' ? 'published' : 'draft');
+      setBasePrice(String(piece.basePrice || 0));
+      setPriceLabel(piece.priceLabel || 'Quote on review');
       setPhotos(Array.isArray(piece.photos) ? piece.photos : []);
       setSpecFields(Array.isArray(piece.specFields) ? piece.specFields : []);
     } else {
@@ -50,6 +54,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setCategory('Varmala Frames');
       setShortDescription('');
       setStatus('draft');
+      setBasePrice('0');
+      setPriceLabel('Quote on review');
       setPhotos([]);
       setSpecFields([]);
     }
@@ -121,6 +127,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
         shortDescription: shortDescription.trim(),
         photos,
         status,
+        basePrice: Math.max(0, Number(basePrice) || 0),
+        priceLabel: priceLabel.trim() || (Number(basePrice) > 0 ? 'Custom Piece Price' : 'Quote on review'),
         specFields: cleanSpecs
       });
       onClose();
@@ -196,6 +204,31 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
               placeholder="Concise description shown on the Custom Studio page and request drawer..."
               className="w-full p-3 rounded-xl border border-[#e6e2d8] bg-white text-xs focus:ring-2 focus:ring-[#cda851] outline-none"
             />
+          </div>
+
+          {/* Admin-Editable Pricing */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold text-[#1c1b18] mb-1">Price (₹) — 0 for Quote on Review</label>
+              <input
+                type="number"
+                min={0}
+                value={basePrice}
+                onChange={(e) => setBasePrice(e.target.value)}
+                placeholder="0"
+                className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs font-mono focus:ring-2 focus:ring-[#cda851] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#1c1b18] mb-1">Price Label</label>
+              <input
+                type="text"
+                value={priceLabel}
+                onChange={(e) => setPriceLabel(e.target.value)}
+                placeholder="e.g. Fixed Price / Starting from"
+                className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs focus:ring-2 focus:ring-[#cda851] outline-none"
+              />
+            </div>
           </div>
 
           {/* Publish State */}

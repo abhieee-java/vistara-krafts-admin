@@ -98,12 +98,16 @@ export const customStudioService = {
     return Array.isArray(data.requests) ? data.requests : [];
   },
 
-  async updateRequestStatus(id: string, status: StudioRequest['status']): Promise<StudioRequest> {
+  async updateRequestStatus(
+    id: string,
+    statusOrUpdates: StudioRequest['status'] | { status?: StudioRequest['status']; quotedPrice?: number | null; quoteNote?: string }
+  ): Promise<StudioRequest> {
     const base = resolveStorefrontApiBase();
+    const payload = typeof statusOrUpdates === 'string' ? { id, status: statusOrUpdates } : { id, ...statusOrUpdates };
     const res = await fetch(`${base}/api/custom-studio/requests`, {
       method: 'PATCH',
       headers: getHeaders(true),
-      body: JSON.stringify({ id, status })
+      body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data?.success) {

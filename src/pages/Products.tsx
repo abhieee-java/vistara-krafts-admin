@@ -204,6 +204,9 @@ export const Products: React.FC<ProductsProps> = ({
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#9e3322]">{sp.category}</span>
                         <h3 className="font-serif font-bold text-base text-[#1c1b18] leading-snug">{sp.title}</h3>
+                        <p className="text-xs font-mono font-bold text-[#1c1b18] mt-0.5">
+                          {Number(sp.basePrice || 0) > 0 ? `₹${Number(sp.basePrice).toLocaleString('en-IN')}` : 'Quote on review'}
+                        </p>
                       </div>
                     </div>
                     {sp.shortDescription && (

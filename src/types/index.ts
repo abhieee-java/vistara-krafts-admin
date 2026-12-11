@@ -181,6 +181,8 @@ export interface StudioPiece {
   shortDescription: string;
   photos: string[];
   status: 'draft' | 'published';
+  basePrice?: number;
+  priceLabel?: string;
   specFields: StudioSpecField[];
   sortOrder: number;
   createdAt: string;
@@ -198,15 +200,23 @@ export interface StudioRequest {
     category?: string;
     shortDescription?: string;
     photo?: string;
+    basePrice?: number;
+    priceLabel?: string;
     specFields?: StudioSpecField[];
   };
   configuredValues: Record<string, string>;
   customerName: string;
   customerEmail: string;
   phone: string;
+  shippingAddress?: string;
+  pincode?: string;
   notes: string;
   referencePhotos: string[];
-  status: 'new' | 'reviewed' | 'quoted' | 'archived';
+  quotedPrice?: number | null;
+  quoteNote?: string;
+  orderId?: string | null;
+  orderNumber?: string | null;
+  status: 'new' | 'reviewed' | 'quoted' | 'booked' | 'archived';
   createdAt: string;
 }
 

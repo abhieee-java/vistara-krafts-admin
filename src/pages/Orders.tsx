@@ -51,6 +51,9 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
   const [studioRequests, setStudioRequests] = useState<StudioRequest[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<StudioRequest | null>(null);
+  const [quotePriceInput, setQuotePriceInput] = useState<string>('');
+  const [quoteNoteInput, setQuoteNoteInput] = useState<string>('');
+  const [savingQuote, setSavingQuote] = useState(false);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
@@ -269,7 +272,30 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
                       {req.customerName} • <span className="font-mono font-normal">{req.phone}</span>
                     </p>
                     {req.customerEmail && <p className="text-[11px] text-gray-600">{req.customerEmail}</p>}
+                    {req.shippingAddress && (
+                      <p className="text-[11px] text-gray-700">
+                        {req.shippingAddress}{req.pincode ? ` - ${req.pincode}` : ''}
+                      </p>
+                    )}
+                    {(Number(req.quotedPrice || 0) > 0 || Number(req.pieceSnapshot?.basePrice || 0) > 0) && (
+                      <p className="text-[11px] font-bold text-[#9e3322]">
+                        {Number(req.quotedPrice || 0) > 0
+                          ? `Quoted Price: ₹${Number(req.quotedPrice).toLocaleString('en-IN')}`
+                          : `Base Piece Price: ₹${Number(req.pieceSnapshot?.basePrice).toLocaleString('en-IN')}`}
+                        {req.orderNumber ? ` • Booked Order #${req.orderNumber}` : ''}
+                      </p>
+                    )}
                   </div>
+
+                  {Array.isArray(req.referencePhotos) && req.referencePhotos.length > 0 && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto">
+                      {req.referencePhotos.map((u, idx) => (
+                        <a key={idx} href={u} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-lg overflow-hidden border border-[#e6e2d8] shrink-0">
+                          <img src={u} alt={`Ref ${idx + 1}`} className="w-full h-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
 
                   {Object.keys(req.configuredValues || {}).length > 0 && (
                     <div className="space-y-1 text-xs">
@@ -300,10 +326,15 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setSelectedRequest(req)}
+                        onClick={() => {
+                          setSelectedRequest(req);
+                          const initPrice = req.quotedPrice ?? req.pieceSnapshot?.basePrice ?? '';
+                          setQuotePriceInput(initPrice ? String(initPrice) : '');
+                          setQuoteNoteInput(req.quoteNote || '');
+                        }}
                         className="px-2.5 py-1 rounded-lg border border-[#e6e2d8] text-[11px] font-bold text-[#1c1b18] hover:bg-gray-50 cursor-pointer"
                       >
-                        Review Details
+                        {Number(req.quotedPrice || 0) > 0 ? 'Edit Quote' : 'Review & Quote'}
                       </button>
                       {req.status === 'new' && (
                         <button
@@ -757,17 +788,17 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
       </>
       )}
 
-      {/* Enquiry Review Detail Modal */}
+      {/* Enquiry Review Detail & Quote Pricing Modal */}
       {selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl border border-[#e6e2d8] max-w-lg w-full p-5 space-y-4 shadow-2xl">
+          <div className="bg-white rounded-2xl border border-[#e6e2d8] max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-2 border-b border-[#e6e2d8] pb-3">
               <div>
                 <span className="font-mono text-xs font-bold text-[#9e3322]">{selectedRequest.requestNumber}</span>
                 <h3 className="font-serif text-lg font-bold text-[#1c1b18]">
                   {selectedRequest.pieceSnapshot?.title || 'General Custom Studio Enquiry'}
                 </h3>
-                <p className="text-xs text-gray-500">Enquiry for review before quoting (not yet a booked order)</p>
+                <p className="text-xs text-gray-500">Review details &amp; set or adjust custom quote price</p>
               </div>
               <button
                 type="button"
@@ -781,6 +812,9 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
               <p><strong>Customer:</strong> {selectedRequest.customerName}</p>
               <p><strong>Phone:</strong> {selectedRequest.phone}</p>
               {selectedRequest.customerEmail && <p><strong>Email:</strong> {selectedRequest.customerEmail}</p>}
+              {selectedRequest.shippingAddress && (
+                <p><strong>Address:</strong> {selectedRequest.shippingAddress}{selectedRequest.pincode ? ` - ${selectedRequest.pincode}` : ''}</p>
+              )}
               <p><strong>Category:</strong> {selectedRequest.pieceSnapshot?.category || 'General'}</p>
               {Object.entries(selectedRequest.configuredValues || {}).map(([k, v]) => (
                 <p key={k}><strong>{k}:</strong> {v}</p>
@@ -791,7 +825,74 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
                   <p className="mt-1 whitespace-pre-wrap">{selectedRequest.notes}</p>
                 </div>
               )}
+              {Array.isArray(selectedRequest.referencePhotos) && selectedRequest.referencePhotos.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap pt-1">
+                  {selectedRequest.referencePhotos.map((u, idx) => (
+                    <a key={idx} href={u} target="_blank" rel="noreferrer" className="w-16 h-16 rounded-lg overflow-hidden border border-[#e6e2d8]">
+                      <img src={u} alt={`Ref ${idx + 1}`} className="w-full h-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
+
+            {selectedRequest.status !== 'booked' && (
+              <div className="p-3.5 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] space-y-2.5">
+                <p className="text-xs font-bold text-[#1c1b18]">Set / Edit Quote Price (Customer Checkout)</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">Quote Price (₹)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={quotePriceInput}
+                      onChange={(e) => setQuotePriceInput(e.target.value)}
+                      placeholder="e.g. 2499"
+                      className="w-full h-9 px-3 rounded-lg border border-[#e6e2d8] bg-white text-xs font-mono outline-none focus:ring-2 focus:ring-[#cda851]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">Quote Note (optional)</label>
+                    <input
+                      type="text"
+                      value={quoteNoteInput}
+                      onChange={(e) => setQuoteNoteInput(e.target.value)}
+                      placeholder="e.g. Includes 12x16 frame & cure"
+                      className="w-full h-9 px-3 rounded-lg border border-[#e6e2d8] bg-white text-xs outline-none focus:ring-2 focus:ring-[#cda851]"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingQuote}
+                  onClick={async () => {
+                    const priceVal = Math.max(0, Number(quotePriceInput) || 0);
+                    if (priceVal <= 0) {
+                      addToast('Enter a valid quote price (> ₹0)', 'error');
+                      return;
+                    }
+                    setSavingQuote(true);
+                    try {
+                      const upd = await customStudioService.updateRequestStatus(selectedRequest.id, {
+                        status: 'quoted',
+                        quotedPrice: priceVal,
+                        quoteNote: quoteNoteInput.trim()
+                      });
+                      setStudioRequests((prev) => prev.map((x) => (x.id === selectedRequest.id ? upd : x)));
+                      setSelectedRequest(upd);
+                      addToast(`Quote ₹${priceVal.toLocaleString('en-IN')} saved for ${selectedRequest.requestNumber}`);
+                    } catch (err: any) {
+                      addToast(err?.message || 'Failed to save quote', 'error');
+                    } finally {
+                      setSavingQuote(false);
+                    }
+                  }}
+                  className="w-full h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {savingQuote ? 'Saving Quote...' : 'Save Quote Price & Mark Quoted'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
