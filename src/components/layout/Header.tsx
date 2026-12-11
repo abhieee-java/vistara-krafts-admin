@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
-import { Menu, LogOut, Wifi, Rocket, Key, Mail } from 'lucide-react';
-import { ChangePasswordModal } from '../common/ChangePasswordModal';
+import { Menu, LogOut, Rocket } from 'lucide-react';
 
 interface HeaderProps {
   currentTab: string;
@@ -11,10 +10,9 @@ interface HeaderProps {
   onOpenInbox?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, unreadEmailCount = 0, onOpenInbox }) => {
+export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) => {
   const { user, logout } = useAuth();
   const { publishToStorefront, isPublishing, lastPublishedVersion, lastPublishedAt, dbConnectionState } = useStore();
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
 
   const getTabTitle = (tab: string) => {
     switch (tab) {
@@ -133,26 +131,6 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
 
       {/* Right section: System state & Owner Profile */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        {onOpenInbox && (
-          <button
-            type="button"
-            onClick={onOpenInbox}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-[11px] font-semibold transition-all ${
-              unreadEmailCount > 0
-                ? 'bg-[#fcf8ef] border-[#cda851] text-[#8a611c] shadow-xs hover:bg-[#f7eed8]'
-                : 'bg-white border-[#e6e1d6] text-[#6e6a61] hover:text-[#1c1b18]'
-            }`}
-            title="Open Store Inbox"
-          >
-            <Mail className="w-3.5 h-3.5 text-[#8a611c]" />
-            <span className="hidden md:inline">Inbox</span>
-            {unreadEmailCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-[#cda851] text-[#1c1b18] text-[10px] font-black leading-tight">
-                {unreadEmailCount}
-              </span>
-            )}
-          </button>
-        )}
         {/* Service Readiness Pill (Live Telemetry) */}
         <div className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold shadow-2xs transition-all ${
           dbConnectionState === 'connected'
@@ -213,17 +191,6 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
             <div className="text-[10px] text-gray-500 font-medium">Single Owner</div>
           </div>
 
-          {/* Change Password Button */}
-          <button
-            onClick={() => setIsPasswordModalOpen(true)}
-            title="Change Master Admin Password"
-            className="p-2 text-gray-600 hover:text-[#1c1b18] hover:bg-amber-100/60 rounded-xl transition-all active:scale-95 flex items-center gap-1.5 text-xs font-medium cursor-pointer"
-            aria-label="Change master admin password"
-          >
-            <Key className="w-4 h-4 text-[#cda851]" />
-            <span className="hidden xl:inline text-[11px]">Change Password</span>
-          </button>
-
           <button
             onClick={logout}
             title="Log out of Admin"
@@ -234,12 +201,6 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
           </button>
         </div>
       </div>
-
-      {/* Change Master Password Modal */}
-      <ChangePasswordModal
-        isOpen={isPasswordModalOpen}
-        onClose={() => setIsPasswordModalOpen(false)}
-      />
     </header>
   );
 };
