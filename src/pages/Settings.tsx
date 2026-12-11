@@ -74,7 +74,7 @@ export const Settings: React.FC = () => {
             Store &amp; Operational Settings
           </h3>
           <p className="text-xs text-gray-500 mt-0.5">
-            Configure atelier parameters, brand identity, logistics, and storefront release deployments
+            Manage your brand, shipping, and online store settings
           </p>
         </div>
         <button
@@ -193,7 +193,7 @@ export const Settings: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div>
               <label className="block text-gray-700 font-semibold mb-1">
-                Free Shipping Threshold (₹)
+                Minimum Order for Free Shipping (₹)
               </label>
               <input
                 type="number"
@@ -216,7 +216,7 @@ export const Settings: React.FC = () => {
             </div>
             <div>
               <label className="block text-gray-700 font-semibold mb-1 flex items-center gap-1">
-                <Bell className="w-3.5 h-3.5" /> Low Stock Threshold
+                <Bell className="w-3.5 h-3.5" /> Low-Stock Alert Level
               </label>
               <input
                 type="number"

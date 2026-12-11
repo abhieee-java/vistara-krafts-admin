@@ -453,7 +453,7 @@ export const Inbox: React.FC<InboxProps> = ({ onUnreadCountChange }) => {
               </div>
               <h3 className="font-serif font-bold text-base text-[#1c1b18]">Select an email to read</h3>
               <p className="text-xs text-[#6e6a61]">
-                View full message content, attachments, authentication headers, and reply directly from this console.
+                Read the full email, view attachments and headers, and reply here.
               </p>
             </div>
           ) : isDetailLoading ? (

@@ -83,9 +83,11 @@ export const Login: React.FC = () => {
         <div className="text-center space-y-3 mb-8">
           <div className="relative inline-flex items-center justify-center">
             <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-[#cda851]/30 to-[#9e3322]/20 blur-md" />
-            <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#dfc27d] via-[#cda851] to-[#99792e] text-[#1c1b18] font-serif font-black text-2xl shadow-xl flex items-center justify-center border border-[#fff2cb]/40">
-              VK
-            </div>
+            <img
+              src="/vistara-krafts-logo.jpg"
+              alt=""
+              className="relative w-16 h-16 rounded-2xl object-contain shadow-xl border border-[#fff2cb]/40"
+            />
           </div>
 
           <div>
@@ -94,7 +96,7 @@ export const Login: React.FC = () => {
             </h1>
             <p className="text-[11px] text-[#cda851] uppercase font-bold tracking-[0.22em] mt-1 flex items-center justify-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              Atelier Executive Console
+              Admin Sign-In
             </p>
           </div>
         </div>
@@ -105,14 +107,14 @@ export const Login: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 font-semibold text-[#f9f8f5]">
                 <Clock className="w-4 h-4 text-[#cda851]" />
-                <span>Security Cooldown Active</span>
+                <span>Sign-in Temporarily Locked</span>
               </span>
               <span className="font-mono font-bold text-[#cda851] bg-[#161412] px-2.5 py-0.5 rounded-full border border-[#cda851]/30">
                 {lockoutCountdown || '15m 00s'}
               </span>
             </div>
             <p className="text-[11px] text-[#d4cebe] leading-relaxed">
-              Access is temporarily paused for security. Please try again when the timer completes.
+              Try again when the timer ends.
             </p>
           </div>
         )}
@@ -129,7 +131,7 @@ export const Login: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-[#d4cebe] tracking-wide">
-              Master Access Key
+              Admin Password
             </label>
             <div className="relative group">
               <Lock className="w-4 h-4 text-[#8a8474] absolute left-3.5 top-3.5 transition-colors group-focus-within:text-[#cda851]" />
@@ -139,7 +141,7 @@ export const Login: React.FC = () => {
                 disabled={isLocked || isLoading}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={isLocked ? 'Access Paused' : 'Enter Master Password'}
+                placeholder={isLocked ? 'Sign-in Locked' : 'Enter your password'}
                 className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#0e0d0b]/80 border border-[#3b372e] text-xs text-[#f9f8f5] placeholder-[#6b6659] focus:border-[#cda851] focus:ring-2 focus:ring-[#cda851]/15 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 autoComplete="current-password"
                 autoFocus
@@ -174,7 +176,7 @@ export const Login: React.FC = () => {
             {isLoading ? (
               <span className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 border-2 border-[#1c1b18] border-t-transparent rounded-full animate-spin" />
-                <span>Verifying Access Key...</span>
+                <span>Signing in...</span>
               </span>
             ) : isLocked ? (
               <span className="flex items-center gap-1.5">
@@ -183,7 +185,7 @@ export const Login: React.FC = () => {
               </span>
             ) : (
               <>
-                <span>Enter Atelier Console</span>
+                <span>Sign In</span>
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
               </>
             )}
@@ -193,7 +195,7 @@ export const Login: React.FC = () => {
         {/* Minimalist Luxury Footer */}
         <div className="mt-8 pt-5 border-t border-[#3b372e]/60 text-center">
           <p className="text-[10px] text-[#8a8474] tracking-wider uppercase font-medium">
-            Protected Executive Console • Guwahati, Assam
+            Admin Access Only • Guwahati, Assam
           </p>
         </div>
       </div>

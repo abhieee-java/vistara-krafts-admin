@@ -46,11 +46,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'products', label: 'Products & Catalog', icon: Package },
+    { id: 'products', label: 'Products', icon: Package },
     { id: 'inventory', label: 'Inventory & Stock', icon: Boxes },
-    { id: 'orders', label: 'Orders & Dispatch', icon: ShoppingBag },
+    { id: 'orders', label: 'Orders & Shipping', icon: ShoppingBag },
     { id: 'inbox', label: 'Inbox & Emails', icon: Mail, badge: unreadEmailCount > 0 ? unreadEmailCount : undefined },
-    { id: 'grievances', label: 'Grievances', icon: ShieldCheck, badge: openGrievancesCount > 0 ? openGrievancesCount : undefined },
+    { id: 'grievances', label: 'Support', icon: ShieldCheck, badge: openGrievancesCount > 0 ? openGrievancesCount : undefined },
     { id: 'customers', label: 'Customer Directory', icon: Users },
     { id: 'promotions', label: 'Coupons & Banners', icon: Ticket },
     { id: 'analytics', label: 'Analytics & Sales', icon: BarChart3 },
@@ -77,16 +77,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Brand Header */}
         <div className="p-4 sm:p-5 border-b border-[#2d2a24] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#cda851] to-[#a38032] flex items-center justify-center text-[#1c1b18] font-serif font-black text-sm shadow-md">
-              VK
-            </div>
+            <img
+              src="/vistara-krafts-logo.jpg"
+              alt=""
+              className="w-9 h-9 rounded-xl object-contain shadow-md"
+            />
             <div>
               <h1 className="font-serif font-bold text-sm text-[#f9f8f5] tracking-wide leading-tight">
                 Vistāra Krafts
               </h1>
               <span className="text-[10px] text-[#cda851] font-medium tracking-wider uppercase flex items-center gap-1">
                 <Sparkles className="w-2.5 h-2.5" />
-                Owner Portal
+                Admin
               </span>
             </div>
           </div>

@@ -118,7 +118,7 @@ export const customerService = {
         const { error } = await supabase.rpc('toggle_customer_block_status', {
           p_user_id: customerId,
           p_blocked: isBlocked,
-          p_reason: isBlocked ? 'Account suspended by atelier administrator.' : null,
+          p_reason: isBlocked ? 'Account suspended by an admin.' : null,
           p_token: session?.token || ''
         });
         if (error) {

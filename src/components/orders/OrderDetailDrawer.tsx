@@ -262,7 +262,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                     <span className="text-lg">🌸</span>
                     <div>
                       <h4 className="text-xs font-bold text-[#1c1b18] uppercase tracking-wider flex items-center gap-1.5">
-                        <span>Artisan Floral Preservation Control Center</span>
+                        <span>Flower Preservation</span>
                         <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">
                           Custom Keepsake
                         </span>
@@ -398,7 +398,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                       </div>
                     ) : (
                       <div className="p-2.5 rounded-xl bg-[#faf8f5] border border-dashed border-[#e6e2d8] text-center text-[11px] text-gray-500">
-                        <span>No design reference provided (optional). Standard atelier layout applied.</span>
+                        <span>No design reference was provided. The standard layout will be used.</span>
                       </div>
                     )}
                   </div>
@@ -507,7 +507,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between">
                     <label htmlFor="artisan-notes-textarea" className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-                      Artisan Lab Notes
+                      Order Notes
                     </label>
                     <button
                       type="button"
@@ -592,7 +592,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-[#1c1b18] truncate">
-                            {item.productName || (item as any).name || 'Artisan Craft Material'}
+                            {item.productName || (item as any).name || 'Product'}
                           </p>
                           {item.variantLabel && (
                             <p className="text-[11px] text-[#cda851] font-medium">
@@ -803,7 +803,7 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
               />
             </div>
             <div className="p-3 bg-[#faf8f5] border-t border-[#e6e2d8] text-center text-xs text-gray-600">
-              {zoomedPhoto.subtitle || 'High-resolution photo for artisan preparation and keepsake cast alignment.'}
+              {zoomedPhoto.subtitle || 'Reference photo for making the keepsake.'}
             </div>
           </div>
         </div>,

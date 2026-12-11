@@ -69,7 +69,7 @@ export const Inventory: React.FC = () => {
           <EmptyState
             icon={Boxes}
             title="Inventory Directory Empty"
-            description="Products created in the atelier catalog will automatically appear here for real-time stock level and threshold auditing."
+            description="Add products to see their stock levels and low-stock alerts here."
             secondaryAction={{
               label: isLoadingDb ? 'Checking DB...' : 'Sync Catalog from Supabase',
               onClick: refreshFromDb,
@@ -102,7 +102,7 @@ export const Inventory: React.FC = () => {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
               <Boxes className="w-4 h-4 text-[#cda851]" />
-              <span className="font-serif font-bold text-xs text-[#1c1b18]">Current Atelier Stock</span>
+              <span className="font-serif font-bold text-xs text-[#1c1b18]">Current Stock</span>
             </div>
             <span className="text-[10px] text-gray-500 font-medium">{filteredProducts.length} items</span>
           </div>
@@ -148,7 +148,7 @@ export const Inventory: React.FC = () => {
                       {p.stockQuantity} <span className="text-xs font-normal text-gray-500">units</span>
                     </div>
                     <div className="text-[10px] text-gray-400">
-                      Threshold: {p.lowStockThreshold || 5} units
+                      Low-stock level: {p.lowStockThreshold || 5} units
                     </div>
                   </div>
 
@@ -173,7 +173,7 @@ export const Inventory: React.FC = () => {
             <div className="flex items-center gap-2">
               <Boxes className="w-4 h-4 text-[#cda851]" />
               <h3 className="font-serif font-bold text-sm text-[#1c1b18]">
-                Current Atelier Stock &amp; Thresholds
+                Stock Levels &amp; Low-Stock Alerts
               </h3>
             </div>
             <span className="text-[11px] text-gray-500 font-medium">
@@ -188,7 +188,7 @@ export const Inventory: React.FC = () => {
                   <th className="py-3 px-4 text-left">Product Item</th>
                   <th className="py-3 px-3 text-left">SKU</th>
                   <th className="py-3 px-3 text-center">Available Stock</th>
-                  <th className="py-3 px-3 text-center">Low Threshold</th>
+                  <th className="py-3 px-3 text-center">Low-Stock Level</th>
                   <th className="py-3 px-3 text-center">Health</th>
                   <th className="py-3 px-4 text-right">Adjustment</th>
                 </tr>

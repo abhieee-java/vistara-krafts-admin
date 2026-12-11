@@ -114,7 +114,7 @@ export const Grievances: React.FC = () => {
     setIsRefreshing(true);
     try {
       await Promise.all([refreshDpdpTickets(), refreshDeletionRequests()]);
-      addToast('Grievances, reports & deletion queue synced from Supabase.', 'success');
+      addToast('Support requests, reports, and deletion requests updated.', 'success');
     } catch {
       addToast('Could not sync grievances from Supabase.', 'error');
     } finally {
@@ -231,7 +231,7 @@ export const Grievances: React.FC = () => {
           </div>
           <div>
             <h3 className="font-serif font-bold text-base text-[#1c1b18] flex flex-wrap items-center gap-2">
-              <span>Grievances, Support &amp; Account Deletion Center</span>
+              <span>Support &amp; Account Deletion</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
                 DPDP Act 2023 • 7-Day SLA
               </span>

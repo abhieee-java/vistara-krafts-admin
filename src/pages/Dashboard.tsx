@@ -59,11 +59,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-[10px] uppercase font-bold tracking-widest text-[#cda851]">
-              Atelier Command Center • Single Owner Active
+              Signed in as the store owner
             </span>
           </div>
           <h2 className="font-serif font-bold text-xl md:text-2xl text-white">
-            Vistāra Krafts Operations
+            Store Overview
           </h2>
           <p className="text-xs text-gray-300 max-w-xl">
             Real-time catalog sync, express bridal floral dispatches, optical epoxy stock, and customer orders.
@@ -142,7 +142,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           {/* Total & Pending Orders */}
           <div className="p-4 sm:p-5 luxury-card space-y-3 cursor-default group">
             <div className="flex items-center justify-between text-gray-500">
-              <span className="text-xs font-semibold group-hover:text-[#1c1b18] transition-colors">Orders &amp; Dispatch</span>
+              <span className="text-xs font-semibold group-hover:text-[#1c1b18] transition-colors">Orders &amp; Shipping</span>
               <div className="p-2 rounded-xl bg-[#faf8f5] text-[#9e3322] border border-[#e6e2d8] group-hover:border-[#9e3322]/40 group-hover:scale-105 transition-all">
                 <ShoppingBag className="w-4 h-4" />
               </div>
@@ -162,7 +162,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           {/* Active Catalog */}
           <div className="p-4 sm:p-5 luxury-card space-y-3 cursor-default group">
             <div className="flex items-center justify-between text-gray-500">
-              <span className="text-xs font-semibold group-hover:text-[#1c1b18] transition-colors">Products in Catalog</span>
+              <span className="text-xs font-semibold group-hover:text-[#1c1b18] transition-colors">Products</span>
               <div className="p-2 rounded-xl bg-[#faf8f5] text-[#b08d57] border border-[#e6e2d8] group-hover:border-[#b08d57]/50 group-hover:scale-105 transition-all">
                 <Package className="w-4 h-4" />
               </div>
@@ -251,7 +251,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100">
                       <span className="truncate max-w-[200px]">
-                        {ord.items.map((i) => i.productName || (i as any).name || 'Artisan Craft Material').join(', ')}
+                        {ord.items.map((i) => i.productName || (i as any).name || 'Product').join(', ')}
                       </span>
                       <span className="text-[#cda851] font-bold">Details →</span>
                     </div>
@@ -286,7 +286,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <p className="text-[10px] text-gray-400">{ord.shippingAddress.city}</p>
                         </td>
                         <td className="py-3 text-gray-600 max-w-[180px] truncate">
-                          {ord.items.map((i) => i.productName || (i as any).name || 'Artisan Craft Material').join(', ')}
+                          {ord.items.map((i) => i.productName || (i as any).name || 'Product').join(', ')}
                         </td>
                         <td className="py-3 text-right font-bold text-[#1c1b18]">
                           ₹{ord.totalAmount.toLocaleString()}
@@ -322,7 +322,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {products.length === 0 ? (
               <EmptyState
                 icon={Package}
-                title="Catalog Empty"
+                title="No Products Yet"
                 description="Products added to your catalog will be spotlighted here."
                 compact
               />
@@ -358,7 +358,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="p-6 rounded-2xl bg-white border border-[#e6e2d8] shadow-sm space-y-3">
             <h3 className="font-serif font-bold text-sm text-[#1c1b18] flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-gray-400" />
-              Owner Operations Log
+              Activity Log
             </h3>
             <div className="space-y-2 text-xs">
               {auditLogs.slice(0, 3).map((log) => (

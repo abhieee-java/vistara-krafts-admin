@@ -19,23 +19,23 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
   const getTabTitle = (tab: string) => {
     switch (tab) {
       case 'dashboard':
-        return 'Executive Overview';
+        return 'Dashboard';
       case 'products':
-        return 'Products & Catalog';
+        return 'Products';
       case 'inventory':
-        return 'Inventory & Stock';
+        return 'Inventory';
       case 'orders':
-        return 'Orders & Dispatch';
+        return 'Orders & Shipping';
       case 'inbox':
-        return 'Inbox & Emails';
+        return 'Inbox';
       case 'grievances':
-        return 'Grievances & Deletion Requests';
+        return 'Support & Account Deletion';
       case 'customers':
-        return 'Customer Directory';
+        return 'Customers';
       case 'promotions':
         return 'Coupons & Banners';
       case 'analytics':
-        return 'Sales Analytics';
+        return 'Sales Reports';
       case 'security':
         return 'Security & Logs';
       case 'system':
@@ -43,38 +43,38 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
       case 'settings':
         return 'Store Settings';
       default:
-        return 'Owner Portal';
+        return 'Admin';
     }
   };
 
   const getTabSubtitle = (tab: string) => {
     switch (tab) {
       case 'dashboard':
-        return 'Atelier Command Center • Vistāra Krafts';
+        return 'Vistāra Krafts';
       case 'products':
         return 'Optical resin, bridal keepsakes & raw materials';
       case 'inventory':
-        return 'Real-time stock auditing & threshold management';
+        return 'Track stock and set low-stock alerts';
       case 'orders':
-        return 'Garland bookings & Pan-India express dispatch';
+        return 'Manage garland bookings and shipping across India';
       case 'inbox':
-        return 'Resend Inbound emails & direct customer replies';
+        return 'Read and reply to customer emails';
       case 'grievances':
         return 'Support requests, complaints, reports & 90-day account deletions';
       case 'customers':
-        return 'Verified patron directory & session tracking';
+        return 'View verified customers and their sessions';
       case 'promotions':
-        return 'Promotional coupon codes & announcement ribbon';
+        return 'Manage coupons and store announcements';
       case 'analytics':
-        return 'Conversion rates, revenue metrics & volume';
+        return 'View conversion rates, revenue, and order counts';
       case 'security':
-        return 'Bcrypt guarded owner sessions & audit trail';
+        return 'View sign-ins and account activity';
       case 'system':
-        return 'Supabase PostgreSQL & Cloudinary telemetry';
+        return 'Check Supabase and Cloudinary status';
       case 'settings':
-        return 'Brand identity, shipping logistics & tax rules';
+        return 'Manage branding, shipping, and taxes';
       default:
-        return 'Vistāra Krafts Administration';
+        return 'Vistāra Krafts Admin';
     }
   };
 
@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
       case 'inbox':
         return 'Inbox';
       case 'grievances':
-        return 'Grievances';
+        return 'Support';
       case 'customers':
         return 'Patrons';
       case 'promotions':
@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
       case 'settings':
         return 'Settings';
       default:
-        return 'Owner Portal';
+        return 'Admin';
     }
   };
 
@@ -226,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu, un
 
           <button
             onClick={logout}
-            title="Log out of Owner Portal"
+            title="Log out of Admin"
             className="p-2 text-gray-500 hover:text-red-700 hover:bg-red-50 rounded-xl transition-all active:scale-95 cursor-pointer"
             aria-label="Log out"
           >
