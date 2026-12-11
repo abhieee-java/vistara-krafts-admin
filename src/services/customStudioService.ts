@@ -14,15 +14,17 @@ function resolveStorefrontApiBase(): string {
     const params = new URLSearchParams(search || '');
     const override = params.get('apiBase');
     if (override) return override.replace(/\/+$/, '');
-    if (hostname === 'www.vistarakrafts.com' || hostname === 'vistarakrafts.com' || hostname.includes('admin.vistarakrafts.com')) {
-      return DEFAULT_PROD_STOREFRONT_URL;
-    }
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      // Allow local Vite preview/worker proxy or explicit port override; default to staging worker
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.includes('preview') ||
+      hostname.includes('staging')
+    ) {
       return DEFAULT_STAGING_STOREFRONT_URL;
     }
+    return DEFAULT_PROD_STOREFRONT_URL;
   }
-  return DEFAULT_STAGING_STOREFRONT_URL;
+  return DEFAULT_PROD_STOREFRONT_URL;
 }
 
 function getHeaders(includeAuth = true): Record<string, string> {
