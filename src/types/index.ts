@@ -165,6 +165,51 @@ export interface Order {
   }[];
 }
 
+export interface StudioSpecField {
+  id: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select';
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+}
+
+export interface StudioPiece {
+  id: string;
+  title: string;
+  category: string;
+  shortDescription: string;
+  photos: string[];
+  status: 'draft' | 'published';
+  specFields: StudioSpecField[];
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudioRequest {
+  id: string;
+  requestNumber: string;
+  dbRowId?: string | number;
+  requestType: 'piece' | 'general';
+  pieceSnapshot: {
+    id?: string;
+    title?: string;
+    category?: string;
+    shortDescription?: string;
+    photo?: string;
+    specFields?: StudioSpecField[];
+  };
+  configuredValues: Record<string, string>;
+  customerName: string;
+  customerEmail: string;
+  phone: string;
+  notes: string;
+  referencePhotos: string[];
+  status: 'new' | 'reviewed' | 'quoted' | 'archived';
+  createdAt: string;
+}
+
 export interface Customer {
   id: string;
   name: string;

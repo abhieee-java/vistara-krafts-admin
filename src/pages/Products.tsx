@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useStore } from '../context/StoreContext';
-import { Product, ProductCategory } from '../types';
+import { Product, StudioPiece } from '../types';
 import { ProductFormModal } from '../components/products/ProductFormModal';
+import { StudioPieceFormModal } from '../components/products/StudioPieceFormModal';
+import { customStudioService } from '../services/customStudioService';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { TableSkeleton, MobileCardSkeleton } from '../components/common/Skeleton';
@@ -40,10 +42,48 @@ export const Products: React.FC<ProductsProps> = ({
     isLoadingDb
   } = useStore();
 
+  const [activeProductsTab, setActiveProductsTab] = useState<'catalogue' | 'custom_studio'>('catalogue');
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
+
+  // Custom Studio Pieces State
+  const [studioPieces, setStudioPieces] = useState<StudioPiece[]>([]);
+  const [studioLoading, setStudioLoading] = useState(false);
+  const [studioSearch, setStudioSearch] = useState('');
+  const [isStudioModalOpen, setIsStudioModalOpen] = useState(false);
+  const [editingStudioPiece, setEditingStudioPiece] = useState<StudioPiece | null>(null);
+  const [deletingStudioPieceId, setDeletingStudioPieceId] = useState<string | null>(null);
+  const { addToast } = useStore();
+
+  const loadStudioPieces = useCallback(async () => {
+    setStudioLoading(true);
+    try {
+      const list = await customStudioService.listPieces();
+      setStudioPieces(list);
+    } catch (err: any) {
+      addToast(err?.message || 'Unable to load Custom Studio pieces', 'error');
+    } finally {
+      setStudioLoading(false);
+    }
+  }, [addToast]);
+
+  useEffect(() => {
+    if (activeProductsTab === 'custom_studio') {
+      loadStudioPieces();
+    }
+  }, [activeProductsTab, loadStudioPieces]);
+
+  const filteredStudioPieces = studioPieces.filter((sp) => {
+    const q = studioSearch.toLowerCase();
+    return (
+      !q ||
+      sp.title.toLowerCase().includes(q) ||
+      sp.category.toLowerCase().includes(q) ||
+      sp.shortDescription.toLowerCase().includes(q)
+    );
+  });
 
   // Filter products (strictly excludes deleted/archived items)
   const filteredProducts = products.filter((p) => {
@@ -61,6 +101,212 @@ export const Products: React.FC<ProductsProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Top Level Tabs: Catalogue (Default) vs Custom Studio */}
+      <div className="flex items-center gap-2 border-b border-[#e6e2d8] pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveProductsTab('catalogue')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeProductsTab === 'catalogue'
+              ? 'bg-[#1c1b18] text-[#cda851] shadow-sm'
+              : 'bg-white text-gray-600 border border-[#e6e2d8] hover:bg-gray-50'
+          }`}
+        >
+          Catalogue ({products.filter((p) => p.isActive !== false && p.status !== 'archived').length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveProductsTab('custom_studio')}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeProductsTab === 'custom_studio'
+              ? 'bg-[#1c1b18] text-[#cda851] shadow-sm'
+              : 'bg-white text-gray-600 border border-[#e6e2d8] hover:bg-gray-50'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Custom Studio</span>
+        </button>
+      </div>
+
+      {activeProductsTab === 'custom_studio' ? (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
+              <input
+                type="text"
+                value={studioSearch}
+                onChange={(e) => setStudioSearch(e.target.value)}
+                placeholder="Search studio pieces by title or category..."
+                className="w-full h-10 pl-10 pr-4 rounded-xl border border-[#e6e2d8] bg-white text-xs focus:ring-2 focus:ring-[#cda851] outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={loadStudioPieces}
+                className="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-xl border border-[#e6e2d8] bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${studioLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingStudioPiece(null);
+                  setIsStudioModalOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-xl bg-[#cda851] text-[#1c1b18] text-xs font-bold hover:bg-[#dfc27d] transition-colors shadow-sm shrink-0 cursor-pointer active:scale-95"
+              >
+                <Plus className="w-4 h-4" />
+                Add Studio Piece
+              </button>
+            </div>
+          </div>
+
+          {studioLoading && studioPieces.length === 0 ? (
+            <MobileCardSkeleton count={2} />
+          ) : filteredStudioPieces.length === 0 ? (
+            <EmptyState
+              icon={Sparkles}
+              title="No Studio Pieces Yet"
+              description="Add bespoke Custom Studio pieces with uploaded photos, categories, and configurable request fields."
+              action={{
+                label: 'Add Studio Piece',
+                onClick: () => {
+                  setEditingStudioPiece(null);
+                  setIsStudioModalOpen(true);
+                }
+              }}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredStudioPieces.map((sp) => (
+                <div key={sp.id} className="bg-white rounded-2xl border border-[#e6e2d8] overflow-hidden shadow-2xs flex flex-col">
+                  <div className="relative aspect-[4/3] bg-[#faf8f5] border-b border-[#e6e2d8]">
+                    {sp.photos[0] ? (
+                      <img src={sp.photos[0]} alt={sp.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">No photo uploaded</div>
+                    )}
+                    <span
+                      className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        sp.status === 'published'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-amber-100 text-amber-800 border border-amber-200'
+                      }`}
+                    >
+                      {sp.status === 'published' ? 'Published' : 'Draft'}
+                    </span>
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#9e3322]">{sp.category}</span>
+                        <h3 className="font-serif font-bold text-base text-[#1c1b18] leading-snug">{sp.title}</h3>
+                      </div>
+                    </div>
+                    {sp.shortDescription && (
+                      <p className="text-xs text-gray-600 line-clamp-2">{sp.shortDescription}</p>
+                    )}
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {sp.specFields.length === 0 ? (
+                        <span className="text-[10px] text-gray-400">Standard request fields</span>
+                      ) : (
+                        sp.specFields.map((f) => (
+                          <span key={f.id} className="px-2 py-0.5 rounded-full bg-[#faf8f5] border border-[#e6e2d8] text-[10px] font-medium text-gray-700">
+                            {f.label}{f.required ? ' *' : ''}
+                          </span>
+                        ))
+                      )}
+                    </div>
+                    <div className="mt-auto pt-3 border-t border-[#f0ece3] flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const updated = await customStudioService.savePiece({
+                              ...sp,
+                              status: sp.status === 'published' ? 'draft' : 'published'
+                            });
+                            setStudioPieces((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                            addToast(`"${updated.title}" marked as ${updated.status}`);
+                          } catch (err: any) {
+                            addToast(err?.message || 'Failed to update status', 'error');
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#e6e2d8] text-[11px] font-bold text-[#1c1b18] hover:bg-gray-50 cursor-pointer"
+                      >
+                        {sp.status === 'published' ? 'Unpublish' : 'Publish'}
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingStudioPiece(sp);
+                            setIsStudioModalOpen(true);
+                          }}
+                          className="p-1.5 rounded-lg text-gray-600 hover:text-[#1c1b18] hover:bg-gray-100 cursor-pointer"
+                          title="Edit Studio Piece"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingStudioPieceId(sp.id)}
+                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                          title="Delete Studio Piece"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <StudioPieceFormModal
+            isOpen={isStudioModalOpen}
+            onClose={() => {
+              setIsStudioModalOpen(false);
+              setEditingStudioPiece(null);
+            }}
+            piece={editingStudioPiece}
+            onSave={async (payload) => {
+              const saved = await customStudioService.savePiece(payload);
+              setStudioPieces((prev) => {
+                const exists = prev.some((x) => x.id === saved.id);
+                return exists ? prev.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...prev];
+              });
+              addToast(`Studio piece "${saved.title}" saved (${saved.status})`);
+            }}
+          />
+
+          <ConfirmationDialog
+            isOpen={!!deletingStudioPieceId}
+            onClose={() => setDeletingStudioPieceId(null)}
+            onConfirm={async () => {
+              if (!deletingStudioPieceId) return;
+              try {
+                await customStudioService.deletePiece(deletingStudioPieceId);
+                setStudioPieces((prev) => prev.filter((x) => x.id !== deletingStudioPieceId));
+                addToast('Studio piece removed', 'info');
+              } catch (err: any) {
+                addToast(err?.message || 'Failed to delete studio piece', 'error');
+              } finally {
+                setDeletingStudioPieceId(null);
+              }
+            }}
+            title="Delete Studio Piece"
+            message="Are you sure you want to remove this piece from Custom Studio? Existing customer requests preserve their snapshot."
+            confirmLabel="Yes, Delete Piece"
+            confirmVariant="danger"
+          />
+        </div>
+      ) : (
+      <>
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="flex-1 flex flex-col sm:flex-row items-center gap-3 max-w-xl">
@@ -500,6 +746,8 @@ export const Products: React.FC<ProductsProps> = ({
         confirmLabel="Yes, Delete Product"
         confirmVariant="danger"
       />
+      </>
+      )}
     </div>
   );
 };
