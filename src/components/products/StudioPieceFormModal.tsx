@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { StudioPiece, StudioSpecField } from '../../types';
+import { Modal } from '../common/Modal';
 import { ImageUploader } from './ImageUploader';
-import { X, Plus, Trash2, Loader2, Sparkles, Camera, Type, Calendar } from 'lucide-react';
+import { Plus, Trash2, Loader2, Camera, Type, Calendar } from 'lucide-react';
 
 interface StudioPieceFormModalProps {
   isOpen: boolean;
@@ -148,26 +149,35 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-[#fdfcf9] border border-[#e6e2d8] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#e6e2d8] bg-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#cda851]" />
-            <h2 className="font-serif font-bold text-lg text-[#1c1b18]">
-              {piece ? 'Edit Studio Piece' : 'Add Studio Piece'}
-            </h2>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={piece ? 'Edit Studio Piece' : 'Add Studio Piece'}
+      maxWidth="2xl"
+      noBodyPadding
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
-            className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer"
+            disabled={isSaving}
+            className="px-4 py-2 rounded-xl border border-[#e6e2d8] text-xs font-semibold text-gray-700 bg-white hover:bg-gray-100 transition-colors cursor-pointer active:scale-95"
           >
-            <X className="w-4 h-4" />
+            Cancel
           </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
+          <button
+            type="submit"
+            form="studio-piece-form"
+            disabled={isSaving || !title.trim()}
+            className="h-9 px-6 rounded-xl text-xs font-bold text-[#1c1b18] bg-[#cda851] hover:bg-[#dfc27d] transition-all cursor-pointer shadow-xs active:scale-95 flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+          >
+            {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>{piece ? 'Save Changes' : 'Save Studio Piece'}</span>
+          </button>
+        </>
+      }
+    >
+      <form id="studio-piece-form" onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-5 text-[#1c1b18] bg-white">
           {formError && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
               {formError}
@@ -268,8 +278,7 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
           </div>
 
           {/* Photos (Reusing Catalogue ImageUploader) */}
-          <div className="space-y-2">
-            <label className="text-xs font-bold text-[#1c1b18] block">Studio Piece Photos</label>
+          <div className="pt-2 border-t border-[#f0ece3]">
             <ImageUploader
               images={photos}
               mainImage={photos[0] || ''}
@@ -421,25 +430,7 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#e6e2d8]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 h-10 rounded-xl border border-[#e6e2d8] bg-white text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#cda851] text-[#1c1b18] text-xs font-bold hover:bg-[#dfc27d] transition-colors shadow-sm cursor-pointer disabled:opacity-60"
-            >
-              {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>{piece ? 'Save Changes' : 'Save Studio Piece'}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
