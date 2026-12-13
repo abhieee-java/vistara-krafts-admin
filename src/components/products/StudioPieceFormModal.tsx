@@ -51,8 +51,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setCategory(piece.category || 'Varmala Frames');
       setShortDescription(piece.shortDescription || '');
       setStatus(piece.status === 'published' ? 'published' : 'draft');
-      setBasePrice(String(piece.basePrice || 0));
-      setPriceLabel(piece.priceLabel || 'Quote on review');
+      setBasePrice(String(piece.basePrice || ''));
+      setPriceLabel(piece.priceLabel && piece.priceLabel !== 'Quote on review' ? piece.priceLabel : 'Fixed Price');
       setPhotos(Array.isArray(piece.photos) ? piece.photos : []);
       setSpecFields(Array.isArray(piece.specFields) ? piece.specFields : []);
     } else {
@@ -60,8 +60,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setCategory('Varmala Frames');
       setShortDescription('');
       setStatus('draft');
-      setBasePrice('0');
-      setPriceLabel('Quote on review');
+      setBasePrice('');
+      setPriceLabel('Fixed Price');
       setPhotos([]);
       setSpecFields([]);
     }
@@ -123,6 +123,11 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setFormError('Please enter a studio piece title.');
       return;
     }
+    const parsedPrice = Math.max(0, Number(basePrice) || 0);
+    if (status === 'published' && parsedPrice <= 0) {
+      setFormError('Please enter a valid price greater than ₹0 before publishing.');
+      return;
+    }
     const cleanSpecs = specFields
       .map((f) => ({ ...f, label: f.label.trim() }))
       .filter((f) => f.label.length > 0);
@@ -136,8 +141,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
         shortDescription: shortDescription.trim(),
         photos,
         status,
-        basePrice: Math.max(0, Number(basePrice) || 0),
-        priceLabel: priceLabel.trim() || (Number(basePrice) > 0 ? 'Custom Piece Price' : 'Quote on review'),
+        basePrice: parsedPrice,
+        priceLabel: priceLabel.trim() || 'Fixed Price',
         specFields: cleanSpecs
       });
       onClose();
