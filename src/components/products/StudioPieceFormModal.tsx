@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StudioPiece, StudioSpecField } from '../../types';
-import { storageService } from '../../services/storageService';
-import { X, UploadCloud, Plus, Trash2, Loader2, Sparkles } from 'lucide-react';
+import { ImageUploader } from './ImageUploader';
+import { X, Plus, Trash2, Loader2, Sparkles, Camera, Type, Calendar } from 'lucide-react';
 
 interface StudioPieceFormModalProps {
   isOpen: boolean;
@@ -33,10 +33,15 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
   const [priceLabel, setPriceLabel] = useState<string>('Quote on review');
   const [photos, setPhotos] = useState<string[]>([]);
   const [specFields, setSpecFields] = useState<StudioSpecField[]>([]);
-  const [urlInput, setUrlInput] = useState('');
-  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState('');
+
+  const BUILTIN_FIELDS: Array<{ id: 'photo' | 'name' | 'date'; defaultLabel: string; type: StudioSpecField['type']; icon: 'camera' | 'type' | 'calendar' }> = [
+    { id: 'photo', defaultLabel: 'Photo Upload', type: 'photo', icon: 'camera' },
+    { id: 'name', defaultLabel: 'Name', type: 'text', icon: 'type' },
+    { id: 'date', defaultLabel: 'Date', type: 'date', icon: 'calendar' }
+  ];
+  const BUILTIN_IDS = new Set(['photo', 'name', 'date']);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,30 +64,33 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setPhotos([]);
       setSpecFields([]);
     }
-    setUrlInput('');
     setFormError('');
   }, [isOpen, piece]);
 
   if (!isOpen) return null;
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files ? Array.from(e.target.files) : [];
-    if (files.length === 0) return;
-    setIsUploading(true);
-    setFormError('');
-    try {
-      const uploaded: string[] = [];
-      for (const file of files.slice(0, 6)) {
-        const publicUrl = await storageService.uploadFile(file);
-        if (publicUrl) uploaded.push(publicUrl);
+  const toggleBuiltinField = (builtin: typeof BUILTIN_FIELDS[number]) => {
+    setSpecFields((prev) => {
+      const exists = prev.some((f) => f.id === builtin.id);
+      if (exists) {
+        return prev.filter((f) => f.id !== builtin.id);
       }
-      setPhotos((prev) => [...prev, ...uploaded].slice(0, 8));
-    } catch (err: any) {
-      setFormError(err?.message || 'Failed to upload photo.');
-    } finally {
-      setIsUploading(false);
-      e.target.value = '';
-    }
+      return [
+        {
+          id: builtin.id,
+          label: builtin.defaultLabel,
+          type: builtin.type,
+          required: false,
+          placeholder: '',
+          options: []
+        },
+        ...prev
+      ];
+    });
+  };
+
+  const updateFieldById = (id: string, patch: Partial<StudioSpecField>) => {
+    setSpecFields((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   };
 
   const addSpecField = () => {
@@ -259,73 +267,85 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
             </div>
           </div>
 
-          {/* Photos */}
+          {/* Photos (Reusing Catalogue ImageUploader) */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[#1c1b18]">Studio Piece Photos</label>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1c1b18] text-[#cda851] text-[11px] font-bold cursor-pointer hover:opacity-90">
-                {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
-                <span>{isUploading ? 'Uploading...' : 'Upload Photos'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handlePhotoUpload}
-                  disabled={isUploading}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="Or paste uploaded image URL..."
-                className="flex-1 h-9 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs outline-none focus:ring-1 focus:ring-[#cda851]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const trimmed = urlInput.trim();
-                  if (trimmed) {
-                    setPhotos((prev) => [...prev, trimmed].slice(0, 8));
-                    setUrlInput('');
-                  }
-                }}
-                className="px-3 h-9 rounded-xl border border-[#e6e2d8] bg-white text-xs font-bold text-[#1c1b18] hover:bg-gray-50 cursor-pointer"
-              >
-                Add URL
-              </button>
-            </div>
-
-            {photos.length > 0 && (
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
-                {photos.map((url, idx) => (
-                  <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-[#e6e2d8] bg-white group">
-                    <img src={url} alt={`Studio photo ${idx + 1}`} className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
-                      aria-label="Remove photo"
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center text-[10px] cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+            <label className="text-xs font-bold text-[#1c1b18] block">Studio Piece Photos</label>
+            <ImageUploader
+              images={photos}
+              mainImage={photos[0] || ''}
+              onImagesChange={(imgs, main) => {
+                const ordered = main && imgs.includes(main)
+                  ? [main, ...imgs.filter((u) => u !== main)]
+                  : imgs;
+                setPhotos(ordered.slice(0, 8));
+              }}
+            />
           </div>
 
-          {/* Optional Configured Specifications */}
-          <div className="space-y-2.5 pt-2 border-t border-[#e6e2d8]">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold text-[#1c1b18]">Optional Piece Specifications</p>
-                <p className="text-[11px] text-gray-500">Shown to shoppers only when requesting this specific piece.</p>
-              </div>
+          {/* Personalization & Custom Order Fields */}
+          <div className="space-y-3 pt-2 border-t border-[#e6e2d8]">
+            <div>
+              <p className="text-xs font-bold text-[#1c1b18]">Customer Personalization Fields</p>
+              <p className="text-[11px] text-gray-500">
+                Turn fields on or off per piece. Fixed-price pieces with all fields off open checkout immediately.
+              </p>
+            </div>
+
+            {/* Built-in Photo / Name / Date Quick Toggles */}
+            <div className="grid grid-cols-1 gap-2">
+              {BUILTIN_FIELDS.map((builtin) => {
+                const activeField = specFields.find((f) => f.id === builtin.id);
+                const enabled = Boolean(activeField);
+                return (
+                  <div
+                    key={builtin.id}
+                    className={`p-2.5 rounded-xl border transition-colors ${
+                      enabled ? 'bg-white border-[#cda851]/60' : 'bg-[#faf8f5] border-[#e6e2d8]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1c1b18] cursor-pointer min-w-[110px]">
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={() => toggleBuiltinField(builtin)}
+                          className="rounded border-gray-300"
+                        />
+                        {builtin.icon === 'camera' && <Camera className="w-3.5 h-3.5 text-[#cda851]" />}
+                        {builtin.icon === 'type' && <Type className="w-3.5 h-3.5 text-[#cda851]" />}
+                        {builtin.icon === 'calendar' && <Calendar className="w-3.5 h-3.5 text-[#cda851]" />}
+                        <span>{builtin.defaultLabel.replace(' Upload', '')}</span>
+                      </label>
+
+                      {enabled && activeField && (
+                        <>
+                          <input
+                            type="text"
+                            value={activeField.label}
+                            onChange={(e) => updateFieldById(builtin.id, { label: e.target.value })}
+                            placeholder={builtin.defaultLabel}
+                            aria-label={`${builtin.defaultLabel} label`}
+                            className="flex-1 min-w-[140px] h-8 px-2.5 rounded-lg border border-[#e6e2d8] text-xs outline-none focus:ring-1 focus:ring-[#cda851]"
+                          />
+                          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={activeField.required}
+                              onChange={(e) => updateFieldById(builtin.id, { required: e.target.checked })}
+                              className="rounded border-gray-300"
+                            />
+                            Required
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-[11px] font-bold text-[#1c1b18]">Additional Custom Fields</p>
               <button
                 type="button"
                 onClick={addSpecField}
@@ -336,18 +356,20 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
               </button>
             </div>
 
-            {specFields.length === 0 ? (
-              <p className="text-[11px] text-gray-400 italic">No custom fields configured yet for this piece.</p>
+            {specFields.filter((f) => !BUILTIN_IDS.has(f.id)).length === 0 ? (
+              <p className="text-[11px] text-gray-400 italic">No additional custom fields configured yet.</p>
             ) : (
               <div className="space-y-2">
-                {specFields.map((field, idx) => (
+                {specFields.map((field, idx) => {
+                  if (BUILTIN_IDS.has(field.id)) return null;
+                  return (
                   <div key={field.id} className="p-3 rounded-xl bg-white border border-[#e6e2d8] space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <input
                         type="text"
                         value={field.label}
                         onChange={(e) => updateSpecField(idx, { label: e.target.value })}
-                        placeholder="Field label (e.g. Frame Size, Baby Name)"
+                        placeholder="Field label (e.g. Frame Size, Engraving)"
                         className="flex-1 min-w-[160px] h-9 px-2.5 rounded-lg border border-[#e6e2d8] text-xs outline-none focus:ring-1 focus:ring-[#cda851]"
                       />
                       <select
@@ -357,7 +379,9 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
                       >
                         <option value="text">Short Text</option>
                         <option value="textarea">Long Note</option>
-                        <option value="select">Options</option>
+                        <option value="select">Dropdown</option>
+                        <option value="date">Date</option>
+                        <option value="photo">Photo</option>
                       </select>
                       <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-700 cursor-pointer">
                         <input
@@ -391,7 +415,8 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
                       />
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -406,7 +431,7 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isSaving || isUploading}
+              disabled={isSaving}
               className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#cda851] text-[#1c1b18] text-xs font-bold hover:bg-[#dfc27d] transition-colors shadow-sm cursor-pointer disabled:opacity-60"
             >
               {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

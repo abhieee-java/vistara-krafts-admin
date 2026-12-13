@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Order, OrderStatus, PreservationStage } from '../../types';
+import { Order, OrderStatus, PreservationStage, PersonalizationEntry } from '../../types';
 import { useStore } from '../../context/StoreContext';
+import { customStudioService } from '../../services/customStudioService';
 import { StatusBadge } from '../common/Badge';
 import {
   X,
@@ -24,6 +25,57 @@ import {
   Maximize2,
   Copy
 } from 'lucide-react';
+
+const PersonalizationPhotoThumb: React.FC<{
+  entry: PersonalizationEntry;
+  onZoom: (url: string) => void;
+}> = ({ entry, onZoom }) => {
+  const [signedUrl, setSignedUrl] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [err, setErr] = useState<string>('');
+  const path = entry.filePath || entry.value || '';
+
+  useEffect(() => {
+    let active = true;
+    if (!path) return;
+    if (/^https?:\/\//i.test(path)) {
+      setSignedUrl(path);
+      return;
+    }
+    setLoading(true);
+    setErr('');
+    customStudioService
+      .resolveCustomOrderFileUrl(path)
+      .then((url) => {
+        if (active) setSignedUrl(url);
+      })
+      .catch((e) => {
+        if (active) setErr(e?.message || 'Unable to load');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [path]);
+
+  if (!path) return <span className="text-gray-400 italic">No photo</span>;
+  if (loading) return <span className="text-[10px] text-gray-500">Loading private photo...</span>;
+  if (err) return <span className="text-[10px] text-red-600">{err}</span>;
+  if (!signedUrl) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => onZoom(signedUrl)}
+      className="inline-flex items-center gap-2 p-1.5 rounded-lg bg-white border border-[#e6e2d8] hover:border-[#cda851] text-left cursor-pointer w-fit"
+    >
+      <img src={signedUrl} alt={entry.label} className="w-10 h-10 rounded object-cover border border-[#e6e2d8]" />
+      <span className="text-[10px] font-semibold text-[#1c1b18]">View Photo</span>
+    </button>
+  );
+};
 
 interface OrderDetailDrawerProps {
   order: Order | null;
@@ -604,6 +656,36 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                             <p className="text-[11px] text-amber-800 bg-amber-50 p-1.5 rounded mt-1 border border-amber-200">
                               <strong>Note:</strong> {item.customNote}
                             </p>
+                          )}
+                          {Array.isArray(item.personalization) && item.personalization.length > 0 && (
+                            <div className="mt-2 p-2.5 rounded-lg bg-[#faf8f5] border border-[#e6e2d8] space-y-1.5">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#855d14]">
+                                Personalization Details
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                                {item.personalization.map((entry: PersonalizationEntry, pIdx: number) => (
+                                  <div key={`${entry.fieldId}_${pIdx}`} className="flex flex-col gap-1">
+                                    <span className="text-gray-500 text-[10px] font-semibold">{entry.label}</span>
+                                    {entry.type === 'photo' || entry.filePath ? (
+                                      <PersonalizationPhotoThumb
+                                        entry={entry}
+                                        onZoom={(url) =>
+                                          setZoomedPhoto({
+                                            url,
+                                            title: `${item.productName || 'Custom Order'} • ${entry.label}`,
+                                            subtitle: `Order #${order.orderNumber}`
+                                          })
+                                        }
+                                      />
+                                    ) : (
+                                      <span className="font-semibold text-[#1c1b18] break-words">
+                                        {entry.value || '—'}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
                           )}
                         </div>
                         <div className="text-right shrink-0">

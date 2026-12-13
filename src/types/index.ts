@@ -76,6 +76,15 @@ export interface OrderItem {
   customNote?: string;
   isCustomPreservation?: boolean;
   customDetails?: CustomPreservationDetails;
+  personalization?: PersonalizationEntry[];
+}
+
+export interface PersonalizationEntry {
+  fieldId: string;
+  label: string;
+  type: 'text' | 'textarea' | 'select' | 'photo' | 'date';
+  value: string;
+  filePath?: string;
 }
 
 export interface ShippingAddress {
@@ -168,7 +177,7 @@ export interface Order {
 export interface StudioSpecField {
   id: string;
   label: string;
-  type: 'text' | 'textarea' | 'select';
+  type: 'text' | 'textarea' | 'select' | 'photo' | 'date';
   required: boolean;
   placeholder?: string;
   options?: string[];

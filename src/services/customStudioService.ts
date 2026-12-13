@@ -115,5 +115,20 @@ export const customStudioService = {
       throw new Error(data?.error || `Failed to update request status (${res.status})`);
     }
     return data.request;
+  },
+
+  async resolveCustomOrderFileUrl(path: string): Promise<string> {
+    const cleanPath = String(path || '').trim();
+    if (!cleanPath) return '';
+    if (/^https?:\/\//i.test(cleanPath)) return cleanPath;
+    const base = resolveStorefrontApiBase();
+    const res = await fetch(`${base}/api/custom-order-file?path=${encodeURIComponent(cleanPath)}`, {
+      headers: getHeaders(true)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.success || !data?.url) {
+      throw new Error(data?.error || 'Unable to load private upload.');
+    }
+    return String(data.url);
   }
 };
