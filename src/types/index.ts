@@ -289,7 +289,7 @@ export interface AuditLog {
 
 export interface SystemServiceStatus {
   name: string;
-  service: 'supabase-db' | 'cloudinary' | 'razorpay' | 'webhooks';
+  service: 'supabase-db' | 'supabase-storage' | 'razorpay' | 'webhooks';
   status: 'mock' | 'connected' | 'disconnected' | 'error';
   latencyMs: number;
   details: string;

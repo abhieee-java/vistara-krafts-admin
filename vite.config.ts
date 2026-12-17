@@ -57,7 +57,7 @@ function adminApiDevPlugin(mode) {
 export default defineConfig(({ mode }) => ({
   base: '/',
   plugins: [react(), adminApiDevPlugin(mode)],
-  envPrefix: ['VITE_', 'SUPABASE_', 'CLOUDINARY_', 'RAZORPAY_'],
+  envPrefix: ['VITE_', 'SUPABASE_', 'RAZORPAY_'],
   server: {
     port: 3001,
     host: true

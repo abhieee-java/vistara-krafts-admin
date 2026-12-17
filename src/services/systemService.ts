@@ -1,7 +1,6 @@
 import { SystemServiceStatus } from '../types';
 import { testSupabaseConnection, isSupabaseConfigured, SUPABASE_URL } from './supabaseClient';
 import { storageService } from './storageService';
-import { CLOUDINARY_CLOUD_NAME, CLOUDINARY_UPLOAD_PRESET } from '../config/env';
 
 const env = (import.meta as any).env || {};
 
@@ -19,7 +18,7 @@ export interface DetailedServiceCheck {
 
 export const systemService = {
   getServices(): SystemServiceStatus[] {
-    const cloudStatus = storageService.getCloudinaryStatus();
+    const storageStatus = storageService.getStorageStatus();
     const razorpayKey = env.VITE_RAZORPAY_KEY_ID || env.RAZORPAY_KEY_ID || '';
 
     return [
@@ -33,13 +32,13 @@ export const systemService = {
           : 'Ready for live Supabase URL & Anon Key in environment'
       },
       {
-        name: 'Cloudinary Media Storage & CDN',
-        service: 'cloudinary',
-        status: cloudStatus.configured ? 'connected' : 'mock',
+        name: 'Supabase Storage & Media CDN',
+        service: 'supabase-storage',
+        status: storageStatus.configured ? 'connected' : 'mock',
         latencyMs: 24,
-        details: cloudStatus.configured
-          ? `Active Global CDN for cloud "${cloudStatus.cloudName}". Authenticated Signed Mode (No upload preset required).`
-          : 'Ready for Cloudinary cloud name in environment'
+        details: storageStatus.configured
+          ? `Active Supabase Storage bucket "${storageStatus.bucket}" with Edge CDN delivery.`
+          : 'Ready for Supabase Storage configuration'
       },
       {
         name: 'Supabase GoTrue Authentication',
@@ -73,9 +72,9 @@ export const systemService = {
     // 1. Supabase Check
     const supaCheck = await testSupabaseConnection();
 
-    // 2. Cloudinary Check
-    const cloudCheck = await storageService.testCloudinaryConnection();
-    const cloudConfig = storageService.getCloudinaryStatus();
+    // 2. Supabase Storage Check
+    const storageCheck = await storageService.testStorageConnection();
+    const storageConfig = storageService.getStorageStatus();
 
     // 3. Razorpay Check
     const rzpKey = env.VITE_RAZORPAY_KEY_ID || env.RAZORPAY_KEY_ID || '';
@@ -120,14 +119,14 @@ export const systemService = {
         lastChecked: timestamp
       },
       {
-        id: 'cloudinary',
-        name: 'Cloudinary Media Storage & CDN',
+        id: 'supabase-storage',
+        name: 'Supabase Storage & Media CDN',
         category: 'Media Assets & Uploads',
-        isLive: cloudCheck.connected,
-        status: cloudCheck.connected ? 'connected' : (cloudConfig.configured ? 'error' : 'mock'),
-        latencyMs: cloudCheck.latencyMs,
-        endpoint: cloudConfig.cloudName ? `api.cloudinary.com/v1_1/${cloudConfig.cloudName}` : 'Unset',
-        message: cloudCheck.message,
+        isLive: storageCheck.connected,
+        status: storageCheck.connected ? 'connected' : (storageConfig.configured ? 'error' : 'mock'),
+        latencyMs: storageCheck.latencyMs,
+        endpoint: `${storageConfig.url}/storage/v1/object/public/${storageConfig.bucket}`,
+        message: storageCheck.message,
         lastChecked: timestamp
       },
       {
@@ -170,8 +169,8 @@ export const systemService = {
       };
     }
 
-    if (serviceId.includes('cloudinary')) {
-      const res = await storageService.testCloudinaryConnection();
+    if (serviceId.includes('storage')) {
+      const res = await storageService.testStorageConnection();
       return {
         success: res.connected,
         latency: res.latencyMs,

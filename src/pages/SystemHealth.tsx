@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { systemService, DetailedServiceCheck } from '../services/systemService';
 import { useStore } from '../context/StoreContext';
 import { Activity, Database, Cloud, CreditCard, Radio, RefreshCw, CheckCircle2, ShieldCheck, AlertTriangle, Key } from 'lucide-react';
-import { SUPABASE_URL, CLOUDINARY_CLOUD_NAME, CLOUDINARY_UPLOAD_PRESET } from '../config/env';
+import { SUPABASE_URL } from '../config/env';
 
 export const SystemHealth: React.FC = () => {
   const { products, refreshFromDb, isLoadingDb } = useStore();
@@ -42,7 +42,7 @@ export const SystemHealth: React.FC = () => {
   const getServiceIcon = (id: string) => {
     if (id.includes('supabase-db')) return Database;
     if (id.includes('supabase-auth')) return ShieldCheck;
-    if (id.includes('cloudinary')) return Cloud;
+    if (id.includes('storage')) return Cloud;
     if (id.includes('razorpay')) return CreditCard;
     return Radio;
   };
@@ -59,7 +59,7 @@ export const SystemHealth: React.FC = () => {
             </h3>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            Check connections to Supabase, Cloudinary, Razorpay, and the online store.
+            Check connections to Supabase, Storage CDN, Razorpay, and the online store.
           </p>
         </div>
 
@@ -158,7 +158,7 @@ export const SystemHealth: React.FC = () => {
               <div className="flex items-center justify-between pt-1">
                 <span className="text-[10px] text-gray-400 font-mono">
                   {svc.id === 'supabase-db' && `PostgreSQL REST & Realtime • ${SUPABASE_URL}`}
-                  {svc.id === 'cloudinary' && `Cloud: ${CLOUDINARY_CLOUD_NAME} • Authenticated API (Signed Mode Active)`}
+                  {svc.id === 'supabase-storage' && 'Bucket: product-images • Edge CDN Active'}
                   {svc.id === 'storefront-bridge' && 'BroadcastChannel & Polling'}
                   {svc.id === 'supabase-auth' && 'GoTrue JWT Single-Owner Guard'}
                   {svc.id === 'razorpay' && 'Standard Checkout Modal'}
@@ -192,7 +192,7 @@ export const SystemHealth: React.FC = () => {
           </div>
           <div className="p-3 bg-white rounded-xl border border-[#e6e2d8]">
             <span className="font-bold text-[#1c1b18] block mb-1">Media CDN &amp; Storage:</span>
-            <span>Cloudinary cloud <code>{CLOUDINARY_CLOUD_NAME}</code> (Direct SHA-1 Signed API • No preset required).</span>
+            <span>Supabase Storage bucket <code>product-images</code> served via Edge CDN.</span>
           </div>
           <div className="p-3 bg-white rounded-xl border border-[#e6e2d8]">
             <span className="font-bold text-[#1c1b18] block mb-1">Online Store Sync:</span>
@@ -208,7 +208,7 @@ export const SystemHealth: React.FC = () => {
           <h5 className="font-bold text-xs text-[#1c1b18]">Vercel &amp; Cloud Environment Variables</h5>
         </div>
         <p className="text-[11px] text-gray-600 leading-relaxed">
-          The admin site accepts both standard settings (<code>SUPABASE_URL</code>, <code>CLOUDINARY_CLOUD_NAME</code>, etc.) and settings with the VITE_ prefix (<code>VITE_SUPABASE_URL</code>). Connection checks use the settings from Vercel or your local <code>.env</code> file.
+          The admin site accepts both standard settings (<code>SUPABASE_URL</code>, <code>RAZORPAY_KEY_ID</code>, etc.) and settings with the VITE_ prefix (<code>VITE_SUPABASE_URL</code>). Connection checks use the settings from Vercel or your local <code>.env</code> file.
         </p>
       </div>
     </div>

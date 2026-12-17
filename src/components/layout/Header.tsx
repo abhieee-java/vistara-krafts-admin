@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onOpenMobileMenu }) 
       case 'security':
         return 'View sign-ins and account activity';
       case 'system':
-        return 'Check Supabase and Cloudinary status';
+        return 'Check Supabase, Storage, and Razorpay status';
       case 'settings':
         return 'Manage branding, shipping, and taxes';
       default:

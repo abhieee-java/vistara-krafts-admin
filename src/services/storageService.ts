@@ -88,23 +88,6 @@ export const storageService = {
     };
   },
 
-  // Backwards compatibility for Admin Settings page
-  getCloudinaryStatus() {
-    return {
-      configured: true,
-      cloudName: 'supabase-pro-storage',
-      uploadPreset: 'product-images',
-      hasUrl: true,
-      apiKey: 'supabase-storage',
-      apiSecret: 'active',
-      isSigned: true
-    };
-  },
-
-  async testCloudinaryConnection() {
-    return this.testStorageConnection();
-  },
-
   async testStorageConnection(): Promise<{ connected: boolean; latencyMs: number; message: string }> {
     const start = performance.now();
     try {
