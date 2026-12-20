@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '../context/StoreContext';
-import { Order, OrderStatus, StudioRequest } from '../types';
-import { customStudioService } from '../services/customStudioService';
+import { Order, OrderStatus, PersonalizationEntry } from '../types';
 import { StatusBadge } from '../components/common/Badge';
 import { OrderDetailDrawer } from '../components/orders/OrderDetailDrawer';
+import { PersonalizationPhotoThumb } from '../components/orders/PersonalizationPhotoThumb';
 import { InvoiceModal } from '../components/orders/InvoiceModal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { TableSkeleton, MobileCardSkeleton } from '../components/common/Skeleton';
-import { Search, Filter, FileText, Truck, Eye, Package, RefreshCw, Clock, Trash2, Copy, Sparkles } from 'lucide-react';
+import { Search, Filter, FileText, Truck, Eye, Package, RefreshCw, Clock, Trash2, Copy, Sparkles, Camera, Download, X } from 'lucide-react';
 
 const formatOrderTimestamp = (dateStr: string) => {
   const d = new Date(dateStr);
@@ -47,48 +48,13 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [customSubTab, setCustomSubTab] = useState<'new_requests' | 'booked'>('new_requests');
-  const [studioRequests, setStudioRequests] = useState<StudioRequest[]>([]);
-  const [requestsLoading, setRequestsLoading] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState<StudioRequest | null>(null);
-  const [quotePriceInput, setQuotePriceInput] = useState<string>('');
-  const [quoteNoteInput, setQuoteNoteInput] = useState<string>('');
-  const [savingQuote, setSavingQuote] = useState(false);
+  const [zoomedPhoto, setZoomedPhoto] = useState<{ url: string; title: string } | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
-  const loadStudioRequests = useCallback(async () => {
-    setRequestsLoading(true);
-    try {
-      const list = await customStudioService.listRequests();
-      setStudioRequests(list);
-    } catch (err: any) {
-      console.warn('[Orders] Studio requests load notice:', err?.message);
-    } finally {
-      setRequestsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadStudioRequests();
-  }, [loadStudioRequests]);
-
-  const filteredRequests = studioRequests.filter((r) => {
-    const q = search.toLowerCase();
-    return (
-      !q ||
-      r.requestNumber.toLowerCase().includes(q) ||
-      r.customerName.toLowerCase().includes(q) ||
-      r.phone.includes(q) ||
-      r.customerEmail.toLowerCase().includes(q) ||
-      (r.pieceSnapshot?.title || '').toLowerCase().includes(q) ||
-      (r.notes || '').toLowerCase().includes(q)
-    );
-  });
-
   const statuses: { label: string; value: string }[] = [
     { label: 'All Active Orders', value: 'all' },
-    { label: '🌸 Custom Floral Preservation', value: 'custom_preservation' },
+    { label: 'Custom Order', value: 'custom_preservation' },
     { label: 'Processing / Garland Pickup', value: 'processing' },
     { label: 'Shipped (In Transit)', value: 'shipped' },
     { label: 'Delivered', value: 'delivered' },
@@ -103,21 +69,43 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
     (o.paymentStatus === 'pending' && o.orderStatus === 'pending');
 
   const filteredOrders = orders.filter((o) => {
+    const q = search.toLowerCase();
+    const matchesPersonalization =
+      Array.isArray(o.items) &&
+      o.items.some((i) =>
+        (i.productName && i.productName.toLowerCase().includes(q)) ||
+        (Array.isArray(i.personalization) &&
+          i.personalization.some(
+            (p) =>
+              (p.label && p.label.toLowerCase().includes(q)) ||
+              (p.value && p.value.toLowerCase().includes(q))
+          ))
+      );
+
     const matchesSearch =
-      o.id.toLowerCase().includes(search.toLowerCase()) ||
-      o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-      o.customerName.toLowerCase().includes(search.toLowerCase()) ||
-      (o.customerEmail && o.customerEmail.toLowerCase().includes(search.toLowerCase())) ||
+      !q ||
+      o.id.toLowerCase().includes(q) ||
+      o.orderNumber.toLowerCase().includes(q) ||
+      o.customerName.toLowerCase().includes(q) ||
+      (o.customerEmail && o.customerEmail.toLowerCase().includes(q)) ||
       (o.customerPhone && o.customerPhone.includes(search)) ||
-      (o.trackingNumber && o.trackingNumber.toLowerCase().includes(search.toLowerCase())) ||
+      (o.trackingNumber && o.trackingNumber.toLowerCase().includes(q)) ||
       o.shippingAddress.pincode.includes(search) ||
-      o.shippingAddress.city.toLowerCase().includes(search.toLowerCase()) ||
-      (o.customDetails?.engraving && o.customDetails.engraving.toLowerCase().includes(search.toLowerCase()));
+      o.shippingAddress.city.toLowerCase().includes(q) ||
+      (o.customDetails?.engraving && o.customDetails.engraving.toLowerCase().includes(q)) ||
+      matchesPersonalization;
 
     const isCustomOrder = Boolean(
       o.isCustomPreservation ||
       o.customDetails ||
-      (o.items && o.items.some((i) => i.sku === 'RAM-CUSTOM-KEEP' || (i as any).isCustomPreservation || (i as any).customDetails))
+      (o.items &&
+        o.items.some(
+          (i) =>
+            i.sku === 'RAM-CUSTOM-KEEP' ||
+            (i as any).isCustomPreservation ||
+            (i as any).customDetails ||
+            (Array.isArray(i.personalization) && i.personalization.length > 0)
+        ))
     );
 
     const unpaid = isUnpaidOrder(o);
@@ -169,211 +157,234 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
         </div>
       </div>
 
-      {/* Sub-navigation inside Custom Floral Preservation Tab: New Requests (Enquiries before quoting) vs Booked Orders */}
-      {statusFilter === 'custom_preservation' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#e6e2d8] rounded-2xl p-3">
-          <div className="flex items-center gap-2">
+      {/* Dedicated Custom Order View (Shows Customer Photos, Names, Dates & Submitted Details) */}
+      {statusFilter === 'custom_preservation' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#e6e2d8] rounded-2xl px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#cda851]" />
+              <span className="text-xs font-bold text-[#1c1b18]">
+                Custom Orders ({filteredOrders.length})
+              </span>
+            </div>
             <button
               type="button"
-              onClick={() => setCustomSubTab('new_requests')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                customSubTab === 'new_requests'
-                  ? 'bg-[#1c1b18] text-[#cda851] shadow-2xs'
-                  : 'bg-[#faf8f5] text-gray-700 border border-[#e6e2d8] hover:bg-gray-50'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>New Requests ({studioRequests.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCustomSubTab('booked')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                customSubTab === 'booked'
-                  ? 'bg-[#1c1b18] text-[#cda851] shadow-2xs'
-                  : 'bg-[#faf8f5] text-gray-700 border border-[#e6e2d8] hover:bg-gray-50'
-              }`}
-            >
-              Booked Orders ({filteredOrders.length})
-            </button>
-          </div>
-          {customSubTab === 'new_requests' && (
-            <button
-              type="button"
-              onClick={loadStudioRequests}
+              onClick={refreshFromDb}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e6e2d8] bg-[#faf8f5] text-xs font-semibold text-gray-700 hover:bg-white cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${requestsLoading ? 'animate-spin' : ''}`} />
-              <span>Refresh Enquiries</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingDb ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
             </button>
-          )}
-        </div>
-      )}
+          </div>
 
-      {statusFilter === 'custom_preservation' && customSubTab === 'new_requests' ? (
-        <div className="space-y-4">
-          {requestsLoading && studioRequests.length === 0 ? (
+          {isLoadingDb && orders.length === 0 ? (
             <MobileCardSkeleton count={2} />
-          ) : filteredRequests.length === 0 ? (
+          ) : filteredOrders.length === 0 ? (
             <EmptyState
               icon={Sparkles}
-              title="No Studio Enquiries Yet"
-              description="Custom Studio piece requests and general enquiries submitted by customers will appear here for review before quoting."
+              title="No Custom Orders Yet"
+              description="Custom orders with customer photos, names, and personalization details will appear here."
               secondaryAction={{
-                label: 'Refresh Enquiries',
-                onClick: loadStudioRequests,
+                label: 'Refresh Orders',
+                onClick: refreshFromDb,
                 icon: RefreshCw,
-                loading: requestsLoading
+                loading: isLoadingDb
               }}
             />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {filteredRequests.map((req) => (
-                <div key={req.id} className="bg-white border border-[#e6e2d8] rounded-2xl p-4 shadow-2xs flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      {req.pieceSnapshot?.photo ? (
-                        <img src={req.pieceSnapshot.photo} alt={req.pieceSnapshot.title || 'Studio piece'} className="w-12 h-12 rounded-xl object-cover border border-[#e6e2d8] shrink-0" />
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] flex items-center justify-center text-[#cda851] shrink-0">
-                          <Sparkles className="w-5 h-5" />
-                        </div>
-                      )}
+              {filteredOrders.map((ord) => {
+                const personalizationEntries = ord.items.flatMap((it) =>
+                  (Array.isArray(it.personalization) ? it.personalization : []).map((entry) => ({
+                    itemName: it.productName,
+                    entry
+                  }))
+                );
+                const photoEntries = personalizationEntries.filter(
+                  (p) => p.entry.type === 'photo' || Boolean(p.entry.filePath)
+                );
+                const detailEntries = personalizationEntries.filter(
+                  (p) => p.entry.type !== 'photo' && !p.entry.filePath
+                );
+                const legacyPhotoUrl = ord.customDetails?.referencePhotoUrl || '';
+                const allCustomNotes = ord.items
+                  .map((it) => it.customNote)
+                  .filter(Boolean)
+                  .join(' • ');
+
+                return (
+                  <div
+                    key={ord.id}
+                    className="bg-white border border-[#e6e2d8] rounded-2xl p-4 shadow-2xs flex flex-col gap-3.5"
+                  >
+                    {/* Header: Order #, Status & Amount */}
+                    <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[#f0ece3]">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-[#1c1b18]">{req.requestNumber}</span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#fdf6f3] text-[#9e3322] border border-[#9e3322]/20">
-                            {req.requestType === 'general' ? 'General Enquiry' : 'Piece Request'}
-                          </span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-bold text-[#1c1b18]">{ord.orderNumber}</span>
+                          <StatusBadge status={ord.orderStatus} />
                         </div>
-                        <h3 className="font-serif font-bold text-sm text-[#1c1b18] truncate mt-0.5">
-                          {req.pieceSnapshot?.title || 'General Custom Studio Enquiry'}
-                        </h3>
-                        {req.pieceSnapshot?.category && (
-                          <p className="text-[11px] text-gray-500">{req.pieceSnapshot.category}</p>
-                        )}
+                        <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-1">
+                          <Clock className="w-3 h-3 text-[#cda851]" />
+                          <span>{formatOrderTimestamp(ord.createdAt)}</span>
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono text-sm font-bold text-[#1c1b18]">
+                          ₹{Number(ord.totalAmount || 0).toLocaleString('en-IN')}
+                        </p>
+                        <p className="text-[10px] font-bold uppercase text-emerald-700">
+                          {ord.paymentStatus}
+                        </p>
                       </div>
                     </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
-                        req.status === 'new'
-                          ? 'bg-amber-100 text-amber-800'
-                          : req.status === 'quoted'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-gray-100 text-gray-700'
-                      }`}
-                    >
-                      {req.status}
-                    </span>
-                  </div>
 
-                  <div className="p-3 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] text-xs space-y-1">
-                    <p className="font-bold text-[#1c1b18]">
-                      {req.customerName} • <span className="font-mono font-normal">{req.phone}</span>
-                    </p>
-                    {req.customerEmail && <p className="text-[11px] text-gray-600">{req.customerEmail}</p>}
-                    {req.shippingAddress && (
-                      <p className="text-[11px] text-gray-700">
-                        {req.shippingAddress}{req.pincode ? ` - ${req.pincode}` : ''}
-                      </p>
-                    )}
-                    {(Number(req.quotedPrice || 0) > 0 || Number(req.pieceSnapshot?.basePrice || 0) > 0) && (
-                      <p className="text-[11px] font-bold text-[#9e3322]">
-                        {Number(req.quotedPrice || 0) > 0
-                          ? `Quoted Price: ₹${Number(req.quotedPrice).toLocaleString('en-IN')}`
-                          : `Base Piece Price: ₹${Number(req.pieceSnapshot?.basePrice).toLocaleString('en-IN')}`}
-                        {req.orderNumber ? ` • Booked Order #${req.orderNumber}` : ''}
-                      </p>
-                    )}
-                  </div>
-
-                  {Array.isArray(req.referencePhotos) && req.referencePhotos.length > 0 && (
-                    <div className="flex items-center gap-1.5 overflow-x-auto">
-                      {req.referencePhotos.map((u, idx) => (
-                        <a key={idx} href={u} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-lg overflow-hidden border border-[#e6e2d8] shrink-0">
-                          <img src={u} alt={`Ref ${idx + 1}`} className="w-full h-full object-cover" />
-                        </a>
+                    {/* Products Ordered */}
+                    <div className="space-y-2">
+                      {ord.items.map((item, idx) => (
+                        <div
+                          key={`${item.productId}_${idx}`}
+                          className="flex items-center gap-2.5 p-2 rounded-xl bg-[#faf8f5] border border-[#e6e2d8]"
+                        >
+                          {item.image ? (
+                            <img
+                              src={item.image}
+                              alt={item.productName}
+                              className="w-12 h-12 rounded-lg object-cover border border-[#e6e2d8] shrink-0 bg-white"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-lg bg-white border border-[#e6e2d8] flex items-center justify-center text-[#cda851] shrink-0">
+                              <Package className="w-5 h-5" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-[#1c1b18] truncate">{item.productName}</p>
+                            <p className="text-[11px] text-gray-600 truncate">
+                              {item.variantLabel || 'Standard'} • Qty {item.quantity}
+                            </p>
+                          </div>
+                        </div>
                       ))}
                     </div>
-                  )}
 
-                  {Object.keys(req.configuredValues || {}).length > 0 && (
-                    <div className="space-y-1 text-xs">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Submitted Specifications</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        {Object.entries(req.configuredValues).map(([k, v]) => (
-                          <div key={k} className="px-2.5 py-1.5 rounded-lg bg-white border border-[#e6e2d8]">
-                            <span className="block text-[10px] text-gray-500">{k}</span>
-                            <span className="font-semibold text-[#1c1b18] break-words">{v}</span>
-                          </div>
-                        ))}
+                    {/* Customer Uploaded Photos */}
+                    {(photoEntries.length > 0 || legacyPhotoUrl) && (
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#855d14] flex items-center gap-1">
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>Customer Uploaded Photos</span>
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {photoEntries.map((p, idx) => (
+                            <PersonalizationPhotoThumb
+                              key={`${p.entry.fieldId}_${idx}`}
+                              entry={p.entry}
+                              size="md"
+                              onZoom={(url) =>
+                                setZoomedPhoto({
+                                  url,
+                                  title: `${ord.orderNumber} • ${p.entry.label || 'Customer Photo'}`
+                                })
+                              }
+                            />
+                          ))}
+                          {legacyPhotoUrl && (
+                            <PersonalizationPhotoThumb
+                              entry={{
+                                fieldId: 'legacy_ref',
+                                label: ord.customDetails?.referencePhotoName || 'Reference Photo',
+                                type: 'photo',
+                                value: legacyPhotoUrl,
+                                filePath: legacyPhotoUrl
+                              } as PersonalizationEntry}
+                              size="md"
+                              onZoom={(url) =>
+                                setZoomedPhoto({
+                                  url,
+                                  title: `${ord.orderNumber} • Reference Photo`
+                                })
+                              }
+                            />
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {req.notes && (
-                    <div className="text-xs text-gray-700 bg-white border border-[#e6e2d8] rounded-xl p-2.5">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">Notes</span>
-                      <p className="whitespace-pre-wrap">{req.notes}</p>
-                    </div>
-                  )}
+                    {/* Submitted Names, Dates & Details */}
+                    {(detailEntries.length > 0 || allCustomNotes || ord.customDetails?.engraving) && (
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                          Customer Details &amp; Personalization
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                          {detailEntries.map((p, idx) => (
+                            <div
+                              key={`${p.entry.fieldId}_${idx}`}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#faf8f5] border border-[#e6e2d8]"
+                            >
+                              <span className="block text-[10px] font-semibold text-gray-500">{p.entry.label}</span>
+                              <span className="font-bold text-[#1c1b18] break-words">{p.entry.value}</span>
+                            </div>
+                          ))}
+                          {ord.customDetails?.engraving && (
+                            <div className="px-2.5 py-1.5 rounded-lg bg-[#faf8f5] border border-[#e6e2d8]">
+                              <span className="block text-[10px] font-semibold text-gray-500">Engraving</span>
+                              <span className="font-bold text-[#1c1b18] break-words">{ord.customDetails.engraving}</span>
+                            </div>
+                          )}
+                          {allCustomNotes && (
+                            <div className="px-2.5 py-1.5 rounded-lg bg-[#faf8f5] border border-[#e6e2d8] sm:col-span-2">
+                              <span className="block text-[10px] font-semibold text-gray-500">Customer Note</span>
+                              <span className="font-semibold text-[#1c1b18] break-words">{allCustomNotes}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#f0ece3]">
-                    <span className="text-[11px] text-gray-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatOrderTimestamp(req.createdAt)}
-                    </span>
-                    <div className="flex items-center gap-1.5">
+                    {/* Customer Contact & Shipping Address */}
+                    <div className="p-2.5 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] text-xs space-y-0.5">
+                      <p className="font-bold text-[#1c1b18]">
+                        {ord.customerName}
+                        {ord.customerPhone ? (
+                          <span className="font-mono font-normal text-gray-600"> • {ord.customerPhone}</span>
+                        ) : null}
+                      </p>
+                      {ord.customerEmail && (
+                        <p className="text-[11px] text-gray-600 truncate">{ord.customerEmail}</p>
+                      )}
+                      {(ord.shippingAddress.street || ord.shippingAddress.city || ord.shippingAddress.pincode) && (
+                        <p className="text-[11px] text-gray-700">
+                          {[ord.shippingAddress.street, ord.shippingAddress.city, ord.shippingAddress.state]
+                            .filter(Boolean)
+                            .join(', ')}
+                          {ord.shippingAddress.pincode ? ` - ${ord.shippingAddress.pincode}` : ''}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#f0ece3]">
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedRequest(req);
-                          const initPrice = req.quotedPrice ?? req.pieceSnapshot?.basePrice ?? '';
-                          setQuotePriceInput(initPrice ? String(initPrice) : '');
-                          setQuoteNoteInput(req.quoteNote || '');
-                        }}
-                        className="px-2.5 py-1 rounded-lg border border-[#e6e2d8] text-[11px] font-bold text-[#1c1b18] hover:bg-gray-50 cursor-pointer"
+                        onClick={() => setInvoiceOrder(ord)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e6e2d8] bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
                       >
-                        {Number(req.quotedPrice || 0) > 0 ? 'Edit Quote' : 'Review & Quote'}
+                        <FileText className="w-3.5 h-3.5 text-[#cda851]" />
+                        Invoice
                       </button>
-                      {req.status === 'new' && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              const upd = await customStudioService.updateRequestStatus(req.id, 'reviewed');
-                              setStudioRequests((prev) => prev.map((x) => (x.id === req.id ? { ...x, status: upd.status || 'reviewed' } : x)));
-                              addToast(`Enquiry ${req.requestNumber} marked reviewed`);
-                            } catch (err: any) {
-                              addToast(err?.message || 'Update failed', 'error');
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-[#1c1b18] text-[#cda851] text-[11px] font-bold cursor-pointer"
-                        >
-                          Mark Reviewed
-                        </button>
-                      )}
-                      {req.status !== 'quoted' && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              const upd = await customStudioService.updateRequestStatus(req.id, 'quoted');
-                              setStudioRequests((prev) => prev.map((x) => (x.id === req.id ? { ...x, status: upd.status || 'quoted' } : x)));
-                              addToast(`Enquiry ${req.requestNumber} marked quoted`);
-                            } catch (err: any) {
-                              addToast(err?.message || 'Update failed', 'error');
-                            }
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          Mark Quoted
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(ord)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#1c1b18] hover:bg-[#2d2a24] text-xs font-bold text-[#cda851] cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        View Full Order
+                      </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -732,6 +743,58 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
       )}
 
       {/* Slide-Over Order Detail Drawer */}
+      </>
+      )}
+
+      {/* Photo Zoom Lightbox Modal for Custom Order Tab */}
+      {zoomedPhoto && createPortal(
+        <div
+          className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setZoomedPhoto(null)}
+        >
+          <div
+            className="relative max-w-3xl max-h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-[#cda851]/40"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-3 bg-[#faf8f5] border-b border-[#e6e2d8] flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#1c1b18] flex items-center gap-1.5 truncate">
+                <Camera className="w-4 h-4 text-[#cda851] shrink-0" />
+                <span className="truncate">{zoomedPhoto.title}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomedPhoto(null)}
+                className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-4 flex items-center justify-center overflow-auto max-h-[72vh]">
+              <img
+                src={zoomedPhoto.url}
+                alt={zoomedPhoto.title}
+                className="max-w-full max-h-[68vh] object-contain rounded-lg shadow-sm"
+              />
+            </div>
+            <div className="p-3 bg-[#faf8f5] border-t border-[#e6e2d8] flex items-center justify-between gap-2 text-xs text-gray-600">
+              <span>Customer photo for making this custom order.</span>
+              <a
+                href={zoomedPhoto.url}
+                target="_blank"
+                rel="noreferrer"
+                download
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1c1b18] text-[#cda851] text-[11px] font-bold shrink-0 hover:bg-[#2d2a24]"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download
+              </a>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Order Detail Drawer (shared across all tabs, including Custom Order) */}
       {selectedOrder && (
         <OrderDetailDrawer
           order={selectedOrder}
@@ -785,117 +848,6 @@ export const Orders: React.FC<OrdersProps> = ({ selectedOrder, setSelectedOrder 
         confirmLabel="Cancel Order"
         confirmVariant="danger"
       />
-      </>
-      )}
-
-      {/* Enquiry Review Detail & Quote Pricing Modal */}
-      {selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl border border-[#e6e2d8] max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
-            <div className="flex items-start justify-between gap-2 border-b border-[#e6e2d8] pb-3">
-              <div>
-                <span className="font-mono text-xs font-bold text-[#9e3322]">{selectedRequest.requestNumber}</span>
-                <h3 className="font-serif text-lg font-bold text-[#1c1b18]">
-                  {selectedRequest.pieceSnapshot?.title || 'General Custom Studio Enquiry'}
-                </h3>
-                <p className="text-xs text-gray-500">Review details &amp; set or adjust custom quote price</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRequest(null)}
-                className="px-2.5 py-1 rounded-lg bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-            <div className="space-y-2 text-xs">
-              <p><strong>Customer:</strong> {selectedRequest.customerName}</p>
-              <p><strong>Phone:</strong> {selectedRequest.phone}</p>
-              {selectedRequest.customerEmail && <p><strong>Email:</strong> {selectedRequest.customerEmail}</p>}
-              {selectedRequest.shippingAddress && (
-                <p><strong>Address:</strong> {selectedRequest.shippingAddress}{selectedRequest.pincode ? ` - ${selectedRequest.pincode}` : ''}</p>
-              )}
-              <p><strong>Category:</strong> {selectedRequest.pieceSnapshot?.category || 'General'}</p>
-              {Object.entries(selectedRequest.configuredValues || {}).map(([k, v]) => (
-                <p key={k}><strong>{k}:</strong> {v}</p>
-              ))}
-              {selectedRequest.notes && (
-                <div className="p-3 rounded-xl bg-[#faf8f5] border border-[#e6e2d8]">
-                  <strong>Notes:</strong>
-                  <p className="mt-1 whitespace-pre-wrap">{selectedRequest.notes}</p>
-                </div>
-              )}
-              {Array.isArray(selectedRequest.referencePhotos) && selectedRequest.referencePhotos.length > 0 && (
-                <div className="flex items-center gap-2 flex-wrap pt-1">
-                  {selectedRequest.referencePhotos.map((u, idx) => (
-                    <a key={idx} href={u} target="_blank" rel="noreferrer" className="w-16 h-16 rounded-lg overflow-hidden border border-[#e6e2d8]">
-                      <img src={u} alt={`Ref ${idx + 1}`} className="w-full h-full object-cover" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {selectedRequest.status !== 'booked' && (
-              <div className="p-3.5 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] space-y-2.5">
-                <p className="text-xs font-bold text-[#1c1b18]">Set / Edit Quote Price (Customer Checkout)</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">Quote Price (₹)</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={quotePriceInput}
-                      onChange={(e) => setQuotePriceInput(e.target.value)}
-                      placeholder="e.g. 2499"
-                      className="w-full h-9 px-3 rounded-lg border border-[#e6e2d8] bg-white text-xs font-mono outline-none focus:ring-2 focus:ring-[#cda851]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">Quote Note (optional)</label>
-                    <input
-                      type="text"
-                      value={quoteNoteInput}
-                      onChange={(e) => setQuoteNoteInput(e.target.value)}
-                      placeholder="e.g. Includes 12x16 frame & cure"
-                      className="w-full h-9 px-3 rounded-lg border border-[#e6e2d8] bg-white text-xs outline-none focus:ring-2 focus:ring-[#cda851]"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={savingQuote}
-                  onClick={async () => {
-                    const priceVal = Math.max(0, Number(quotePriceInput) || 0);
-                    if (priceVal <= 0) {
-                      addToast('Enter a valid quote price (> ₹0)', 'error');
-                      return;
-                    }
-                    setSavingQuote(true);
-                    try {
-                      const upd = await customStudioService.updateRequestStatus(selectedRequest.id, {
-                        status: 'quoted',
-                        quotedPrice: priceVal,
-                        quoteNote: quoteNoteInput.trim()
-                      });
-                      setStudioRequests((prev) => prev.map((x) => (x.id === selectedRequest.id ? upd : x)));
-                      setSelectedRequest(upd);
-                      addToast(`Quote ₹${priceVal.toLocaleString('en-IN')} saved for ${selectedRequest.requestNumber}`);
-                    } catch (err: any) {
-                      addToast(err?.message || 'Failed to save quote', 'error');
-                    } finally {
-                      setSavingQuote(false);
-                    }
-                  }}
-                  className="w-full h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-60"
-                >
-                  {savingQuote ? 'Saving Quote...' : 'Save Quote Price & Mark Quoted'}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

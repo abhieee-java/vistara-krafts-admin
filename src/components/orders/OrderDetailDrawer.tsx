@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Order, OrderStatus, PreservationStage, PersonalizationEntry } from '../../types';
 import { useStore } from '../../context/StoreContext';
-import { customStudioService } from '../../services/customStudioService';
 import { StatusBadge } from '../common/Badge';
+import { PersonalizationPhotoThumb } from './PersonalizationPhotoThumb';
 import {
   X,
   Truck,
@@ -23,59 +23,9 @@ import {
   Layers,
   Save,
   Maximize2,
-  Copy
+  Copy,
+  Download
 } from 'lucide-react';
-
-const PersonalizationPhotoThumb: React.FC<{
-  entry: PersonalizationEntry;
-  onZoom: (url: string) => void;
-}> = ({ entry, onZoom }) => {
-  const [signedUrl, setSignedUrl] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [err, setErr] = useState<string>('');
-  const path = entry.filePath || entry.value || '';
-
-  useEffect(() => {
-    let active = true;
-    if (!path) return;
-    if (/^https?:\/\//i.test(path)) {
-      setSignedUrl(path);
-      return;
-    }
-    setLoading(true);
-    setErr('');
-    customStudioService
-      .resolveCustomOrderFileUrl(path)
-      .then((url) => {
-        if (active) setSignedUrl(url);
-      })
-      .catch((e) => {
-        if (active) setErr(e?.message || 'Unable to load');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [path]);
-
-  if (!path) return <span className="text-gray-400 italic">No photo</span>;
-  if (loading) return <span className="text-[10px] text-gray-500">Loading private photo...</span>;
-  if (err) return <span className="text-[10px] text-red-600">{err}</span>;
-  if (!signedUrl) return null;
-
-  return (
-    <button
-      type="button"
-      onClick={() => onZoom(signedUrl)}
-      className="inline-flex items-center gap-2 p-1.5 rounded-lg bg-white border border-[#e6e2d8] hover:border-[#cda851] text-left cursor-pointer w-fit"
-    >
-      <img src={signedUrl} alt={entry.label} className="w-10 h-10 rounded object-cover border border-[#e6e2d8]" />
-      <span className="text-[10px] font-semibold text-[#1c1b18]">View Photo</span>
-    </button>
-  );
-};
 
 interface OrderDetailDrawerProps {
   order: Order | null;
@@ -884,8 +834,18 @@ export const OrderDetailDrawer: React.FC<OrderDetailDrawerProps> = ({
                 className="max-w-full max-h-[70vh] object-contain rounded-lg shadow-sm"
               />
             </div>
-            <div className="p-3 bg-[#faf8f5] border-t border-[#e6e2d8] text-center text-xs text-gray-600">
-              {zoomedPhoto.subtitle || 'Reference photo for making the keepsake.'}
+            <div className="p-3 bg-[#faf8f5] border-t border-[#e6e2d8] flex items-center justify-between gap-2 text-xs text-gray-600">
+              <span className="truncate">{zoomedPhoto.subtitle || 'Customer photo for making this custom order.'}</span>
+              <a
+                href={zoomedPhoto.url}
+                target="_blank"
+                rel="noreferrer"
+                download
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1c1b18] text-[#cda851] text-[11px] font-bold shrink-0 hover:bg-[#2d2a24]"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download
+              </a>
             </div>
           </div>
         </div>,

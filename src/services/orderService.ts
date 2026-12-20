@@ -190,7 +190,8 @@ export const orderService = {
                 image: it.image || '',
                 customNote: it.customNote || '',
                 isCustomPreservation: Boolean(it.isCustomPreservation || it.sku === 'RAM-CUSTOM-KEEP'),
-                customDetails: it.customDetails || undefined
+                customDetails: it.customDetails || undefined,
+                personalization: Array.isArray(it.personalization) && it.personalization.length > 0 ? it.personalization : undefined
               })),
               subtotal: Number(row.subtotal || 0),
               discountAmount: Number(row.discount ?? row.discount_amount ?? 0),
