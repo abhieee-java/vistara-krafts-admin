@@ -139,7 +139,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setShortName(product.shortName || '');
       setSubtitle(product.subtitle || '');
       setDescription(product.description || product.subtitle || '');
-      setBrand(product.brand || 'Vistāra Krafts');
+      setBrand(product.brand ?? '');
       setBadge(product.badge || '');
       setSubCategory(product.subCategory || '');
       setCategory(product.category);
@@ -357,7 +357,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         shortName: (shortName || name).trim(),
         subtitle: subtitle.trim(),
         description: description.trim(),
-        brand: brand.trim() || 'Vistāra Krafts',
+        brand: brand.trim(),
         badge: badge.trim(),
         subCategory: subCategory.trim(),
         specs: finalSpecs,
