@@ -50,6 +50,7 @@ export const customerService = {
           created_at: row.created_at,
           provider: row.provider || 'google',
           memberTier: row.memberTier || 'Verified Patron',
+          avatarUrl: row.avatarUrl || row.avatar_url || '',
           totalOrders: Number(row.totalOrders || 0),
           totalSpent: Number(row.totalSpent || 0),
           status: (row.status as 'active' | 'blocked') || 'active',

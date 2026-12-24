@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { Modal } from '../components/common/Modal';
+import { NumericInput } from '../components/common/NumericInput';
 import { EmptyState } from '../components/common/EmptyState';
 import { TableSkeleton, MobileCardSkeleton } from '../components/common/Skeleton';
 import { Boxes, AlertTriangle, ArrowUpDown, History, Plus, Minus, Search, RefreshCw } from 'lucide-react';
@@ -286,12 +287,11 @@ export const Inventory: React.FC = () => {
               <label className="block text-xs font-semibold text-[#1c1b18] mb-1">
                 Quantity to {isAddition ? 'Add' : 'Deduct'}
               </label>
-              <input
-                type="number"
+              <NumericInput
                 required
-                min="1"
+                min={1}
                 value={changeAmount}
-                onChange={(e) => setChangeAmount(Number(e.target.value))}
+                onValueChange={setChangeAmount}
                 className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] text-xs focus:ring-2 focus:ring-[#cda851] outline-none"
               />
             </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StudioPiece, StudioSpecField } from '../../types';
 import { Modal } from '../common/Modal';
+import { NumericInput } from '../common/NumericInput';
 import { ImageUploader } from './ImageUploader';
 import { Plus, Trash2, Loader2, Camera, Type, Calendar } from 'lucide-react';
 
@@ -233,11 +234,10 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-bold text-[#1c1b18] mb-1">Price (₹) — 0 for Quote on Review</label>
-              <input
-                type="number"
+              <NumericInput
                 min={0}
-                value={basePrice}
-                onChange={(e) => setBasePrice(e.target.value)}
+                value={basePrice === '' ? '' : Number(basePrice)}
+                onValueChange={(val) => setBasePrice(String(val))}
                 placeholder="0"
                 className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs font-mono focus:ring-2 focus:ring-[#cda851] outline-none"
               />

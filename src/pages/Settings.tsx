@@ -16,6 +16,7 @@ import {
   Activity
 } from 'lucide-react';
 import { ChangePasswordModal } from '../components/common/ChangePasswordModal';
+import { NumericInput } from '../components/common/NumericInput';
 
 export const Settings: React.FC = () => {
   const {
@@ -195,10 +196,10 @@ export const Settings: React.FC = () => {
               <label className="block text-gray-700 font-semibold mb-1">
                 Minimum Order for Free Shipping (₹)
               </label>
-              <input
-                type="number"
+              <NumericInput
+                min={0}
                 value={freeShippingThreshold}
-                onChange={(e) => setFreeShippingThreshold(Number(e.target.value))}
+                onValueChange={setFreeShippingThreshold}
                 className="w-full px-3 py-2 border border-[#e6e2d8] rounded-xl focus:outline-none focus:border-[#cda851]"
               />
             </div>
@@ -218,10 +219,10 @@ export const Settings: React.FC = () => {
               <label className="block text-gray-700 font-semibold mb-1 flex items-center gap-1">
                 <Bell className="w-3.5 h-3.5" /> Low-Stock Alert Level
               </label>
-              <input
-                type="number"
+              <NumericInput
+                min={0}
                 value={lowStockAlertThreshold}
-                onChange={(e) => setLowStockAlertThreshold(Number(e.target.value))}
+                onValueChange={setLowStockAlertThreshold}
                 className="w-full px-3 py-2 border border-[#e6e2d8] rounded-xl focus:outline-none focus:border-[#cda851]"
               />
             </div>

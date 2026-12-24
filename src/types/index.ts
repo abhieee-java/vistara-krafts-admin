@@ -244,6 +244,7 @@ export interface Customer {
   last_sign_in_at?: string;
   created_at?: string;
   memberTier?: string;
+  avatarUrl?: string;
 }
 
 export interface InventoryMovement {

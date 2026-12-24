@@ -4,6 +4,7 @@ import { Customer } from '../types';
 import { Modal } from '../components/common/Modal';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { StatusBadge } from '../components/common/Badge';
+import { CustomerAvatar } from '../components/common/CustomerAvatar';
 import { EmptyState } from '../components/common/EmptyState';
 import { TableSkeleton, MobileCardSkeleton } from '../components/common/Skeleton';
 import {
@@ -424,9 +425,12 @@ export const Customers: React.FC = () => {
                     {/* Patron Name & User ID */}
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1c1b18] to-[#3a3731] text-[#cda851] font-bold text-xs flex items-center justify-center shadow-sm shrink-0">
-                          {c.name.slice(0, 1).toUpperCase()}
-                        </div>
+                        <CustomerAvatar
+                          name={c.name}
+                          avatarUrl={c.avatarUrl}
+                          className="w-8 h-8 rounded-full shadow-sm"
+                          textClassName="font-bold text-xs"
+                        />
                         <div className="min-w-0">
                           <div className="font-bold text-[#1c1b18] flex items-center gap-1.5">
                             <span className="truncate">{c.name}</span>

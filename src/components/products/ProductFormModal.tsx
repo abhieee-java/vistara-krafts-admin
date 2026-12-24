@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Product, ProductCategory, ProductVariant, ProductGender } from '../../types';
 import { Modal } from '../common/Modal';
 import { ConfirmationDialog } from '../common/ConfirmationDialog';
+import { NumericInput } from '../common/NumericInput';
 import { ImageUploader } from './ImageUploader';
 import {
   Plus,
@@ -517,13 +518,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   </div>
                   <div className="relative">
                     <span className="absolute left-3 top-2.5 text-xs text-gray-500 font-bold">₹</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
+                    <NumericInput
                       required
-                      min="0"
+                      min={0}
                       value={price}
-                      onChange={(e) => setPrice(Number(e.target.value))}
+                      onValueChange={setPrice}
                       className="w-full h-9 pl-7 pr-3 rounded-xl border border-[#dcd6c8] bg-white text-xs font-bold text-[#1c1b18] focus:ring-2 focus:ring-[#cda851] outline-none shadow-2xs"
                     />
                   </div>
@@ -541,12 +540,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   </div>
                   <div className="relative">
                     <span className="absolute left-3 top-2.5 text-xs text-gray-400 font-bold">₹</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min="0"
+                    <NumericInput
+                      min={0}
                       value={regularPrice}
-                      onChange={(e) => setRegularPrice(Number(e.target.value))}
+                      onValueChange={setRegularPrice}
                       className="w-full h-9 pl-7 pr-3 rounded-xl border border-[#dcd6c8] bg-white text-xs text-gray-700 focus:ring-2 focus:ring-[#cda851] outline-none shadow-2xs"
                     />
                   </div>
@@ -555,12 +552,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 {/* Current Stock */}
                 <div>
                   <span className="block text-[11px] font-semibold text-gray-700 mb-1">Current Stock</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
+                  <NumericInput
+                    min={0}
                     value={stockQuantity}
-                    onChange={(e) => setStockQuantity(Number(e.target.value))}
+                    onValueChange={setStockQuantity}
                     className="w-full h-9 px-3 rounded-xl border border-[#dcd6c8] bg-white text-xs font-mono font-bold focus:ring-2 focus:ring-[#cda851] outline-none shadow-2xs"
                   />
                 </div>
@@ -568,12 +563,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 {/* Low Stock Alert */}
                 <div>
                   <span className="block text-[11px] font-semibold text-gray-700 mb-1">Low Stock Alert</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min="1"
+                  <NumericInput
+                    min={1}
                     value={lowStockThreshold}
-                    onChange={(e) => setLowStockThreshold(Number(e.target.value))}
+                    onValueChange={setLowStockThreshold}
                     className="w-full h-9 px-3 rounded-xl border border-[#dcd6c8] bg-white text-xs font-mono focus:ring-2 focus:ring-[#cda851] outline-none shadow-2xs"
                   />
                 </div>
@@ -805,20 +798,20 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                               />
                               <div className="flex items-center gap-1">
                                 <span className="text-xs text-gray-400">₹</span>
-                                <input
-                                  type="number"
+                                <NumericInput
+                                  min={0}
                                   value={v.price}
-                                  onChange={(e) => handleUpdateVariant(v.id, { price: Number(e.target.value) })}
+                                  onValueChange={(val) => handleUpdateVariant(v.id, { price: val })}
                                   placeholder="Price"
                                   className="w-full h-7 px-1.5 rounded-lg border border-[#e6e2d8] text-xs bg-[#faf8f5] font-semibold"
                                 />
                               </div>
                               <div className="flex items-center gap-1">
                                 <span className="text-[10px] text-gray-400">MRP:</span>
-                                <input
-                                  type="number"
+                                <NumericInput
+                                  min={0}
                                   value={v.regularPrice || v.price}
-                                  onChange={(e) => handleUpdateVariant(v.id, { regularPrice: Number(e.target.value) })}
+                                  onValueChange={(val) => handleUpdateVariant(v.id, { regularPrice: val })}
                                   placeholder="MRP"
                                   className="w-full h-7 px-1.5 rounded-lg border border-[#e6e2d8] text-xs bg-[#faf8f5]"
                                 />
@@ -826,10 +819,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                               <div className="flex items-center justify-between gap-1">
                                 <div className="flex items-center gap-1 flex-1">
                                   <span className="text-[10px] text-gray-400">Qty:</span>
-                                  <input
-                                    type="number"
+                                  <NumericInput
+                                    min={0}
                                     value={v.stock}
-                                    onChange={(e) => handleUpdateVariant(v.id, { stock: Number(e.target.value) })}
+                                    onValueChange={(val) => handleUpdateVariant(v.id, { stock: val })}
                                     placeholder="Stock"
                                     className="w-full h-7 px-1.5 rounded-lg border border-[#e6e2d8] text-xs bg-[#faf8f5] font-mono"
                                   />
