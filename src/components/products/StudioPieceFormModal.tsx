@@ -31,8 +31,10 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
   const [category, setCategory] = useState('Varmala Frames');
   const [shortDescription, setShortDescription] = useState('');
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
-  const [basePrice, setBasePrice] = useState<string>('0');
-  const [priceLabel, setPriceLabel] = useState<string>('Quote on review');
+  const [basePrice, setBasePrice] = useState<string>('');
+  const [regularPrice, setRegularPrice] = useState<string>('');
+  const [badge, setBadge] = useState<string>('');
+  const [enableBulkDiscount, setEnableBulkDiscount] = useState<boolean>(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [specFields, setSpecFields] = useState<StudioSpecField[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -52,8 +54,10 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setCategory(piece.category || 'Varmala Frames');
       setShortDescription(piece.shortDescription || '');
       setStatus(piece.status === 'published' ? 'published' : 'draft');
-      setBasePrice(String(piece.basePrice || ''));
-      setPriceLabel(piece.priceLabel && piece.priceLabel !== 'Quote on review' ? piece.priceLabel : 'Fixed Price');
+      setBasePrice(piece.basePrice ? String(piece.basePrice) : '');
+      setRegularPrice(piece.regularPrice ? String(piece.regularPrice) : '');
+      setBadge(piece.badge && piece.badge !== 'Fixed Price' && piece.badge !== 'Quote on review' ? piece.badge : '');
+      setEnableBulkDiscount(Boolean(piece.enableBulkDiscount));
       setPhotos(Array.isArray(piece.photos) ? piece.photos : []);
       setSpecFields(Array.isArray(piece.specFields) ? piece.specFields : []);
     } else {
@@ -62,7 +66,9 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       setShortDescription('');
       setStatus('draft');
       setBasePrice('');
-      setPriceLabel('Fixed Price');
+      setRegularPrice('');
+      setBadge('');
+      setEnableBulkDiscount(false);
       setPhotos([]);
       setSpecFields([]);
     }
@@ -125,13 +131,15 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
       return;
     }
     const parsedPrice = Math.max(0, Number(basePrice) || 0);
+    const parsedMrp = regularPrice.trim() !== '' ? Math.max(0, Number(regularPrice) || 0) : 0;
     if (status === 'published' && parsedPrice <= 0) {
       setFormError('Please enter a valid price greater than ₹0 before publishing.');
       return;
     }
     const cleanSpecs = specFields
-      .map((f) => ({ ...f, label: f.label.trim() }))
+      .map((f) => ({ ...f, label: f.label.trim(), placeholder: (f.placeholder || '').trim() }))
       .filter((f) => f.label.length > 0);
+    const cleanBadge = badge.trim();
 
     setIsSaving(true);
     try {
@@ -143,7 +151,10 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
         photos,
         status,
         basePrice: parsedPrice,
-        priceLabel: priceLabel.trim() || 'Fixed Price',
+        regularPrice: parsedMrp > 0 ? parsedMrp : null,
+        badge: cleanBadge,
+        priceLabel: cleanBadge,
+        enableBulkDiscount,
         specFields: cleanSpecs
       });
       onClose();
@@ -230,28 +241,74 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
             />
           </div>
 
-          {/* Admin-Editable Pricing */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label className="block text-xs font-bold text-[#1c1b18] mb-1">Price (₹) — 0 for Quote on Review</label>
-              <NumericInput
-                min={0}
-                value={basePrice === '' ? '' : Number(basePrice)}
-                onValueChange={(val) => setBasePrice(String(val))}
-                placeholder="0"
-                className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs font-mono focus:ring-2 focus:ring-[#cda851] outline-none"
-              />
+          {/* Pricing & Offers */}
+          <div className="space-y-3 p-3.5 rounded-xl bg-[#faf8f5] border border-[#e6e2d8]">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#1c1b18]">Pricing &amp; Offers</p>
+              {(() => {
+                const sell = Number(basePrice) || 0;
+                const mrp = Number(regularPrice) || 0;
+                if (sell > 0 && mrp > sell) {
+                  const pct = Math.round(((mrp - sell) / mrp) * 100);
+                  return (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                      {pct}% OFF
+                    </span>
+                  );
+                }
+                return null;
+              })()}
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[#1c1b18] mb-1">Selling Price (₹) *</label>
+                <NumericInput
+                  min={0}
+                  value={basePrice === '' ? '' : Number(basePrice)}
+                  onValueChange={(val) => setBasePrice(String(val))}
+                  placeholder="0"
+                  className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs font-mono focus:ring-2 focus:ring-[#cda851] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#1c1b18] mb-1">MRP / Compare-at Price (₹, optional)</label>
+                <NumericInput
+                  min={0}
+                  value={regularPrice === '' ? '' : Number(regularPrice)}
+                  onValueChange={(val) => setRegularPrice(String(val))}
+                  placeholder="Leave blank for no MRP"
+                  className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs font-mono focus:ring-2 focus:ring-[#cda851] outline-none"
+                />
+              </div>
+            </div>
+            {(Number(regularPrice) || 0) > 0 && (Number(regularPrice) || 0) <= (Number(basePrice) || 0) && (
+              <p className="text-[11px] font-medium text-amber-700">
+                MRP must be higher than Selling Price to show a discount and strikethrough.
+              </p>
+            )}
             <div>
-              <label className="block text-xs font-bold text-[#1c1b18] mb-1">Price Label</label>
+              <label className="block text-xs font-bold text-[#1c1b18] mb-1">Label / Badge (optional)</label>
               <input
                 type="text"
-                value={priceLabel}
-                onChange={(e) => setPriceLabel(e.target.value)}
-                placeholder="e.g. Fixed Price / Starting from"
+                maxLength={40}
+                value={badge}
+                onChange={(e) => setBadge(e.target.value)}
+                placeholder="e.g. New, Bestseller, Limited — leave blank for no badge"
                 className="w-full h-10 px-3 rounded-xl border border-[#e6e2d8] bg-white text-xs focus:ring-2 focus:ring-[#cda851] outline-none"
               />
             </div>
+            <label className="flex items-start gap-2.5 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={enableBulkDiscount}
+                onChange={(e) => setEnableBulkDiscount(e.target.checked)}
+                className="mt-0.5 rounded border-gray-300"
+              />
+              <div>
+                <span className="block text-xs font-bold text-[#1c1b18]">Enable Bulk Discounts (&ldquo;Buy More, Save More&rdquo;)</span>
+                <span className="block text-[11px] text-gray-500">When OFF (default), 3+ quantity stays at the regular selling price.</span>
+              </div>
+            </label>
           </div>
 
           {/* Publish State */}
@@ -341,6 +398,16 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
                             aria-label={`${builtin.defaultLabel} label`}
                             className="flex-1 min-w-[140px] h-8 px-2.5 rounded-lg border border-[#e6e2d8] text-xs outline-none focus:ring-1 focus:ring-[#cda851]"
                           />
+                          {builtin.type === 'text' && (
+                            <input
+                              type="text"
+                              value={activeField.placeholder || ''}
+                              onChange={(e) => updateFieldById(builtin.id, { placeholder: e.target.value })}
+                              placeholder="Placeholder (e.g. Enter name)"
+                              aria-label={`${builtin.defaultLabel} placeholder`}
+                              className="flex-1 min-w-[150px] h-8 px-2.5 rounded-lg border border-[#e6e2d8] text-xs outline-none focus:ring-1 focus:ring-[#cda851]"
+                            />
+                          )}
                           <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-700 cursor-pointer">
                             <input
                               type="checkbox"

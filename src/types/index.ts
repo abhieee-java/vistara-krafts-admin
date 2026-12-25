@@ -191,7 +191,10 @@ export interface StudioPiece {
   photos: string[];
   status: 'draft' | 'published';
   basePrice?: number;
+  regularPrice?: number | null;
+  badge?: string;
   priceLabel?: string;
+  enableBulkDiscount?: boolean;
   specFields: StudioSpecField[];
   sortOrder: number;
   createdAt: string;
