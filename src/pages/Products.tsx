@@ -124,7 +124,7 @@ export const Products: React.FC<ProductsProps> = ({
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Custom Studio</span>
+          <span>Custom Studio{studioPieces.length > 0 ? ` (${studioPieces.length})` : ''}</span>
         </button>
       </div>
 
@@ -165,7 +165,14 @@ export const Products: React.FC<ProductsProps> = ({
           </div>
 
           {studioLoading && studioPieces.length === 0 ? (
-            <MobileCardSkeleton count={2} />
+            <div className="space-y-4">
+              <div className="md:hidden">
+                <MobileCardSkeleton count={3} />
+              </div>
+              <div className="hidden md:block bg-white border border-[#e6e2d8] rounded-2xl shadow-sm overflow-hidden p-2">
+                <TableSkeleton rows={4} columns={6} />
+              </div>
+            </div>
           ) : filteredStudioPieces.length === 0 ? (
             <EmptyState
               icon={Sparkles}
@@ -180,94 +187,322 @@ export const Products: React.FC<ProductsProps> = ({
               }}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredStudioPieces.map((sp) => (
-                <div key={sp.id} className="bg-white rounded-2xl border border-[#e6e2d8] overflow-hidden shadow-2xs flex flex-col">
-                  <div className="relative aspect-[4/3] bg-[#faf8f5] border-b border-[#e6e2d8]">
-                    {sp.photos[0] ? (
-                      <img src={sp.photos[0]} alt={sp.title} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">No photo uploaded</div>
-                    )}
-                    <span
-                      className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        sp.status === 'published'
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-amber-100 text-amber-800 border border-amber-200'
-                      }`}
+            <>
+              {/* Mobile Card List (< 768px) — Matches Catalogue Tab */}
+              <div className="md:hidden space-y-3">
+                {filteredStudioPieces.map((sp) => {
+                  const sellPrice = Number(sp.basePrice || 0);
+                  const regPrice = Number(sp.regularPrice || 0);
+                  const hasDiscount = sellPrice > 0 && regPrice > sellPrice;
+                  const discountPct = hasDiscount ? Math.round(((regPrice - sellPrice) / regPrice) * 100) : 0;
+                  const badgeText = String(sp.badge || '').trim();
+                  return (
+                    <div
+                      key={sp.id}
+                      className="bg-white border border-[#e6e2d8] rounded-2xl p-4 shadow-sm space-y-3"
                     >
-                      {sp.status === 'published' ? 'Published' : 'Draft'}
-                    </span>
-                  </div>
-                  <div className="p-4 flex-1 flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#9e3322]">{sp.category}</span>
-                        <h3 className="font-serif font-bold text-base text-[#1c1b18] leading-snug">{sp.title}</h3>
-                        <p className="text-xs font-mono font-bold text-[#1c1b18] mt-0.5">
-                          {Number(sp.basePrice || 0) > 0 ? `₹${Number(sp.basePrice).toLocaleString('en-IN')}` : 'Quote on review'}
-                        </p>
+                      <div className="flex items-start gap-3">
+                        <div className="w-16 h-16 rounded-xl overflow-hidden border border-[#e6e2d8] shrink-0 bg-[#faf8f5] flex items-center justify-center">
+                          {sp.photos[0] ? (
+                            <img src={sp.photos[0]} alt={sp.title} className="w-full h-full object-cover" />
+                          ) : (
+                            <Sparkles className="w-5 h-5 text-gray-300" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-1.5">
+                            <h4 className="font-bold text-sm text-[#1c1b18] leading-tight line-clamp-2">
+                              {sp.title}
+                            </h4>
+                            {badgeText && (
+                              <span className="shrink-0 text-[9px] font-bold text-[#9e3322] bg-[#9e3322]/10 px-1.5 py-0.5 rounded">
+                                {badgeText}
+                              </span>
+                            )}
+                          </div>
+                          {sp.shortDescription && (
+                            <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">{sp.shortDescription}</p>
+                          )}
+                          <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                            <span className="text-[10px] font-semibold text-gray-600">{sp.category}</span>
+                            <span className="font-mono text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                              {sp.id}
+                            </span>
+                            {sp.enableBulkDiscount && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[9px] font-semibold">
+                                Bulk On
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    {sp.shortDescription && (
-                      <p className="text-xs text-gray-600 line-clamp-2">{sp.shortDescription}</p>
-                    )}
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {sp.specFields.length === 0 ? (
-                        <span className="text-[10px] text-gray-400">Standard request fields</span>
-                      ) : (
-                        sp.specFields.map((f) => (
-                          <span key={f.id} className="px-2 py-0.5 rounded-full bg-[#faf8f5] border border-[#e6e2d8] text-[10px] font-medium text-gray-700">
-                            {f.label}{f.required ? ' *' : ''}
+
+                      {/* Price & Customer Fields Summary */}
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-100 text-xs gap-2">
+                        <div className="flex items-baseline flex-wrap gap-1.5">
+                          <span className="font-bold text-base text-[#1c1b18]">
+                            {sellPrice > 0 ? `₹${sellPrice.toLocaleString('en-IN')}` : 'Quote'}
                           </span>
-                        ))
+                          {hasDiscount && (
+                            <>
+                              <span className="text-[10px] text-gray-400 line-through">
+                                ₹{regPrice.toLocaleString('en-IN')}
+                              </span>
+                              <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                                {discountPct}% OFF
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-gray-500 font-medium shrink-0">
+                          {sp.specFields.length === 0 ? 'No extra fields' : `${sp.specFields.length} ${sp.specFields.length === 1 ? 'field' : 'fields'}`}
+                        </span>
+                      </div>
+
+                      {sp.specFields.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {sp.specFields.map((f) => (
+                            <span key={f.id} className="px-2 py-0.5 rounded-full bg-[#faf8f5] border border-[#e6e2d8] text-[10px] font-medium text-gray-700">
+                              {f.label}{f.required ? ' *' : ''}
+                            </span>
+                          ))}
+                        </div>
                       )}
-                    </div>
-                    <div className="mt-auto pt-3 border-t border-[#f0ece3] flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const updated = await customStudioService.savePiece({
-                              ...sp,
-                              status: sp.status === 'published' ? 'draft' : 'published'
-                            });
-                            setStudioPieces((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
-                            addToast(`"${updated.title}" marked as ${updated.status}`);
-                          } catch (err: any) {
-                            addToast(err?.message || 'Failed to update status', 'error');
-                          }
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg border border-[#e6e2d8] text-[11px] font-bold text-[#1c1b18] hover:bg-gray-50 cursor-pointer"
-                      >
-                        {sp.status === 'published' ? 'Unpublish' : 'Publish'}
-                      </button>
-                      <div className="flex items-center gap-1">
+
+                      {/* Bottom Actions Row: One-tap Publish Toggle & Edit/Delete */}
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-100 gap-2">
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingStudioPiece(sp);
-                            setIsStudioModalOpen(true);
+                          onClick={async () => {
+                            try {
+                              const updated = await customStudioService.savePiece({
+                                ...sp,
+                                status: sp.status === 'published' ? 'draft' : 'published'
+                              });
+                              setStudioPieces((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                              addToast(`"${updated.title}" marked as ${updated.status}`);
+                            } catch (err: any) {
+                              addToast(err?.message || 'Failed to update status', 'error');
+                            }
                           }}
-                          className="p-1.5 rounded-lg text-gray-600 hover:text-[#1c1b18] hover:bg-gray-100 cursor-pointer"
-                          title="Edit Studio Piece"
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold uppercase transition-all cursor-pointer ${
+                            sp.status === 'published'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                          }`}
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          {sp.status === 'published' ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>Published</span>
+                            </>
+                          ) : (
+                            <>
+                              <XCircle className="w-3.5 h-3.5 text-amber-600" />
+                              <span>Draft</span>
+                            </>
+                          )}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingStudioPieceId(sp.id)}
-                          className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                          title="Delete Studio Piece"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingStudioPiece(sp);
+                              setIsStudioModalOpen(true);
+                            }}
+                            className="p-2 text-gray-700 hover:text-[#cda851] bg-gray-50 hover:bg-[#cda851]/10 rounded-xl transition-colors cursor-pointer"
+                            title="Edit Studio Piece"
+                            aria-label="Edit Studio Piece"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingStudioPieceId(sp.id)}
+                            className="p-2 text-gray-400 hover:text-red-600 bg-gray-50 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+                            title="Delete Studio Piece"
+                            aria-label="Delete Studio Piece"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Custom Studio Table (>= 768px) — Matches Catalogue Tab */}
+              <div className="hidden md:block bg-white border border-[#e6e2d8] rounded-2xl shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-[#faf8f5] border-b border-[#e6e2d8] text-gray-400 font-bold uppercase text-[10px]">
+                        <th className="py-3 px-4 text-left">Custom Product</th>
+                        <th className="py-3 px-3 text-left">Category &amp; ID</th>
+                        <th className="py-3 px-3 text-right">Selling Price</th>
+                        <th className="py-3 px-3 text-left">Customer Fields</th>
+                        <th className="py-3 px-3 text-center">Status</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {filteredStudioPieces.map((sp) => {
+                        const sellPrice = Number(sp.basePrice || 0);
+                        const regPrice = Number(sp.regularPrice || 0);
+                        const hasDiscount = sellPrice > 0 && regPrice > sellPrice;
+                        const discountPct = hasDiscount ? Math.round(((regPrice - sellPrice) / regPrice) * 100) : 0;
+                        const badgeText = String(sp.badge || '').trim();
+                        return (
+                          <tr key={sp.id} className="interactive-row group">
+                            {/* Title & Image */}
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#e6e2d8] shrink-0 bg-[#faf8f5] flex items-center justify-center">
+                                  {sp.photos[0] ? (
+                                    <img
+                                      src={sp.photos[0]}
+                                      alt={sp.title}
+                                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 ease-out"
+                                    />
+                                  ) : (
+                                    <Sparkles className="w-4 h-4 text-gray-300" />
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-bold text-[#1c1b18] truncate max-w-xs">{sp.title}</div>
+                                  {sp.shortDescription && (
+                                    <div className="text-[11px] text-gray-500 truncate max-w-xs mt-0.5">
+                                      {sp.shortDescription}
+                                    </div>
+                                  )}
+                                  {badgeText && (
+                                    <span className="inline-block mt-1 text-[9px] font-bold text-[#9e3322] bg-[#9e3322]/10 px-1.5 py-0.5 rounded">
+                                      {badgeText}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Category & ID */}
+                            <td className="py-3 px-3">
+                              <span className="font-semibold text-gray-800">{sp.category}</span>
+                              <div className="text-[10px] text-gray-400 font-mono mt-0.5">{sp.id}</div>
+                            </td>
+
+                            {/* Selling Price, MRP & Discount */}
+                            <td className="py-3 px-3 text-right whitespace-nowrap">
+                              <div className="font-bold text-[#1c1b18]">
+                                {sellPrice > 0 ? `₹${sellPrice.toLocaleString('en-IN')}` : 'Quote'}
+                              </div>
+                              {hasDiscount && (
+                                <div className="flex items-center justify-end gap-1 mt-0.5">
+                                  <span className="text-[10px] text-gray-400 line-through">
+                                    ₹{regPrice.toLocaleString('en-IN')}
+                                  </span>
+                                  <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded">
+                                    {discountPct}% OFF
+                                  </span>
+                                </div>
+                              )}
+                              {sp.enableBulkDiscount && (
+                                <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[9px] font-semibold">
+                                  Bulk Discount On
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Customer Fields */}
+                            <td className="py-3 px-3">
+                              {sp.specFields.length === 0 ? (
+                                <span className="text-gray-400 text-[11px]">No extra fields</span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1 max-w-[240px]">
+                                  {sp.specFields.map((f) => (
+                                    <span
+                                      key={f.id}
+                                      className="px-2 py-0.5 rounded-full bg-[#faf8f5] border border-[#e6e2d8] text-[10px] font-medium text-gray-700"
+                                    >
+                                      {f.label}{f.required ? ' *' : ''}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+
+                            {/* Status Toggle */}
+                            <td className="py-3 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    const updated = await customStudioService.savePiece({
+                                      ...sp,
+                                      status: sp.status === 'published' ? 'draft' : 'published'
+                                    });
+                                    setStudioPieces((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                                    addToast(`"${updated.title}" marked as ${updated.status}`);
+                                  } catch (err: any) {
+                                    addToast(err?.message || 'Failed to update status', 'error');
+                                  }
+                                }}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase cursor-pointer transition-colors ${
+                                  sp.status === 'published'
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                                }`}
+                                title={sp.status === 'published' ? 'Click to switch to Draft' : 'Click to Publish'}
+                              >
+                                {sp.status === 'published' ? (
+                                  <>
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                    <span>Published</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <XCircle className="w-3 h-3 text-amber-600" />
+                                    <span>Draft</span>
+                                  </>
+                                )}
+                              </button>
+                            </td>
+
+                            {/* Actions */}
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingStudioPiece(sp);
+                                    setIsStudioModalOpen(true);
+                                  }}
+                                  className="p-2 text-gray-600 hover:text-[#cda851] hover:bg-[#cda851]/10 rounded-lg transition-colors cursor-pointer"
+                                  title="Edit Studio Piece"
+                                  aria-label="Edit Studio Piece"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingStudioPieceId(sp.id)}
+                                  className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                                  title="Delete Studio Piece"
+                                  aria-label="Delete Studio Piece"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              ))}
-            </div>
+              </div>
+            </>
           )}
 
           <StudioPieceFormModal
