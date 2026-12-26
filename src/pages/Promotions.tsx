@@ -4,6 +4,7 @@ import { Coupon } from '../types';
 import { Modal } from '../components/common/Modal';
 import { NumericInput } from '../components/common/NumericInput';
 import { EmptyState } from '../components/common/EmptyState';
+import { HeroCarouselManager } from '../components/promotions/HeroCarouselManager';
 import { Ticket, Plus, Trash2, Megaphone, CheckCircle2, XCircle, Sliders, Edit2, Eye, EyeOff } from 'lucide-react';
 
 export const Promotions: React.FC = () => {
@@ -166,6 +167,9 @@ export const Promotions: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {/* Hero Carousel Manager */}
+      <HeroCarouselManager />
 
       {/* Coupons Header */}
       <div className="flex items-center justify-between">
