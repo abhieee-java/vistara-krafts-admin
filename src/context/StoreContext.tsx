@@ -20,6 +20,7 @@ import { customerService } from '../services/customerService';
 import { dpdpService } from '../services/dpdpService';
 import { INITIAL_COUPONS, INITIAL_SETTINGS, INITIAL_AUDIT_LOGS } from '../mock/initialData';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
+import { upsertAdminSetting } from '../services/settingsService';
 
 export function syncDeliveryPrice(str: string, thresh: number): string {
   if (!str) return '';
@@ -893,45 +894,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       if (newSettings.announcementBarText !== undefined || newSettings.announcementBarActive !== undefined || newSettings.freeShippingThreshold !== undefined) {
         dbOps.push(
-          supabase
-            .from('settings')
-            .upsert({
-              key: 'announcement_bar',
-              value: {
-                text: updated.announcementBarText,
-                enabled: updated.announcementBarActive !== false
-              },
-              updated_at: new Date().toISOString()
-            }, { onConflict: 'key' })
+          upsertAdminSetting('announcement_bar', {
+            text: updated.announcementBarText,
+            enabled: updated.announcementBarActive !== false
+          })
         );
       }
       if (newSettings.freeShippingThreshold !== undefined || newSettings.defaultCourier !== undefined) {
         dbOps.push(
-          supabase
-            .from('settings')
-            .upsert({
-              key: 'shipping',
-              value: {
-                free_shipping_threshold: Number(updated.freeShippingThreshold),
-                default_courier: updated.defaultCourier || 'DTDC Express',
-                standard_shipping_fee: 99,
-                express_shipping_fee: 299
-              },
-              updated_at: new Date().toISOString()
-            }, { onConflict: 'key' })
+          upsertAdminSetting('shipping', {
+            free_shipping_threshold: Number(updated.freeShippingThreshold),
+            default_courier: updated.defaultCourier || 'DTDC Express',
+            standard_shipping_fee: 99,
+            express_shipping_fee: 299
+          })
         );
       }
       if (newSettings.enableFloralTransformationSection !== undefined) {
         dbOps.push(
-          supabase
-            .from('settings')
-            .upsert({
-              key: 'storefront_sections',
-              value: {
-                enable_floral_transformation: Boolean(updated.enableFloralTransformationSection)
-              },
-              updated_at: new Date().toISOString()
-            }, { onConflict: 'key' })
+          upsertAdminSetting('storefront_sections', {
+            enable_floral_transformation: Boolean(updated.enableFloralTransformationSection)
+          })
         );
       }
       if (
@@ -942,24 +925,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         newSettings.instagramHandle !== undefined
       ) {
         dbOps.push(
-          supabase
-            .from('settings')
-            .upsert({
-              key: 'store_info',
-              value: {
-                name: updated.storeName,
-                tagline: updated.brandTagline,
-                email: updated.contactEmail,
-                contactEmail: updated.contactEmail,
-                supportEmail: updated.contactEmail,
-                phone: updated.contactPhone,
-                contactPhone: updated.contactPhone,
-                supportPhone: updated.contactPhone,
-                instagram: updated.instagramHandle,
-                instagramHandle: updated.instagramHandle
-              },
-              updated_at: new Date().toISOString()
-            }, { onConflict: 'key' })
+          upsertAdminSetting('store_info', {
+            name: updated.storeName,
+            tagline: updated.brandTagline,
+            email: updated.contactEmail,
+            contactEmail: updated.contactEmail,
+            supportEmail: updated.contactEmail,
+            phone: updated.contactPhone,
+            contactPhone: updated.contactPhone,
+            supportPhone: updated.contactPhone,
+            instagram: updated.instagramHandle,
+            instagramHandle: updated.instagramHandle
+          })
         );
       }
 
@@ -1030,31 +1007,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       // 2. Persist to Supabase if configured
       if (isSupabaseConfigured) {
-        // Upsert store_published_version into settings table
-        const { error: settingsErr } = await supabase
-          .from('settings')
-          .upsert({
-            key: 'store_published_version',
-            value: publishPayload,
-            description: 'Authoritative storefront published version timestamp and release metadata',
-            updated_at: nowIso
-          }, { onConflict: 'key' });
+        // Upsert store_published_version via token-checked admin_upsert_setting RPC
+        const { error: settingsErr } = await upsertAdminSetting(
+          'store_published_version',
+          publishPayload,
+          'Authoritative storefront published version timestamp and release metadata'
+        );
 
         if (settingsErr) {
           console.warn('Supabase publish settings warning:', settingsErr.message);
         }
 
         // Ensure announcement_bar row is updated with latest published announcement
-        await supabase
-          .from('settings')
-          .upsert({
-            key: 'announcement_bar',
-            value: {
-              text: syncedAnnouncementText,
-              enabled: settings.announcementBarActive !== false
-            },
-            updated_at: nowIso
-          }, { onConflict: 'key' });
+        await upsertAdminSetting('announcement_bar', {
+          text: syncedAnnouncementText,
+          enabled: settings.announcementBarActive !== false
+        });
 
         // Redundancy mirror in categories table (unrestricted RLS fallback)
         const { error: catErr } = await supabase

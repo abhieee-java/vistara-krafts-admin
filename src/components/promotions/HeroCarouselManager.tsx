@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../services/supabaseClient';
 import { storageService } from '../../services/storageService';
+import { upsertAdminSetting } from '../../services/settingsService';
 import { useStore } from '../../context/StoreContext';
 
 export type HeroCtaRoute = 'catalog' | 'custom-studio' | 'product' | 'home' | 'orders';
@@ -274,16 +275,11 @@ export const HeroCarouselManager: React.FC = () => {
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('settings')
-        .upsert(
-          {
-            key: 'hero_carousel',
-            value: payload,
-            updated_at: nowIso
-          },
-          { onConflict: 'key' }
-        );
+      const { error } = await upsertAdminSetting(
+        'hero_carousel',
+        payload,
+        'Storefront Hero Carousel slides and autoplay configuration'
+      );
 
       if (error) {
         setStatusMsg({ type: 'error', text: `Save failed: ${error.message}` });
