@@ -555,7 +555,7 @@ export const HeroCarouselManager: React.FC = () => {
                 {/* Live Mini Preview */}
                 <div className="flex justify-center">
                   <div
-                    className={`relative rounded-xl overflow-hidden bg-[#0d0d12] border border-[#e6e2d8] shadow-sm ${
+                    className={`relative rounded-xl overflow-hidden bg-[#faf8f5] border border-[#e6e2d8] shadow-sm ${
                       previewMode === 'mobile' ? 'w-56 aspect-square flex items-end' : 'w-full h-40 flex items-center'
                     }`}
                   >
@@ -576,24 +576,17 @@ export const HeroCarouselManager: React.FC = () => {
                         Upload an image to preview
                       </div>
                     )}
-                    <div
-                      className={`absolute inset-0 ${
-                        previewMode === 'mobile'
-                          ? 'bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/80 to-transparent'
-                          : 'bg-gradient-to-r from-[#0a0a0f] via-[#0a0a0f]/85 to-transparent'
-                      }`}
-                    />
                     <div className="relative z-10 p-4 max-w-sm space-y-1.5 text-white">
-                      <p className="font-serif font-bold text-sm leading-tight line-clamp-2">
+                      <p className="font-serif font-bold text-sm leading-tight line-clamp-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
                         {selectedSlide.headline || 'Slide Headline'}
                       </p>
                       {selectedSlide.subtitle && (
-                        <p className="text-[10px] text-white/85 leading-snug line-clamp-2">
+                        <p className="text-[10px] text-white leading-snug line-clamp-2 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
                           {selectedSlide.subtitle}
                         </p>
                       )}
                       {selectedSlide.ctaLabel && (
-                        <span className="inline-block mt-1 px-2.5 py-1 rounded-md bg-white text-[#031a38] text-[9px] font-bold uppercase tracking-wider">
+                        <span className="inline-block mt-1 px-2.5 py-1 rounded-md bg-white text-[#031a38] text-[9px] font-bold uppercase tracking-wider shadow-sm">
                           {selectedSlide.ctaLabel} →
                         </span>
                       )}
