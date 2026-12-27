@@ -111,6 +111,7 @@ export const orderService = {
     try {
       // 1. Primary: Use dedicated SECURITY DEFINER RPC with session token to query live orders
       const token = authService.getToken();
+      if (!token) return this.getOrders();
       let { data: rpcData, error: rpcError } = await supabase.rpc('get_admin_orders', {
         p_token: token
       });

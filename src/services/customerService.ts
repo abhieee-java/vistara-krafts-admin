@@ -25,6 +25,7 @@ export const customerService = {
     try {
       // 1. Primary: Use dedicated SECURITY DEFINER RPC with session token to query live directory
       const token = authService.getToken();
+      if (!token) return this.getCustomers();
       let { data: rpcData, error: rpcError } = await supabase.rpc('get_customer_directory', {
         p_token: token
       });
