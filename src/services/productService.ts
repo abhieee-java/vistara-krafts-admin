@@ -247,8 +247,10 @@ export const productService = {
 
   async purgeArchivedProducts(): Promise<void> {
     if (!isSupabaseConfigured) return;
+    const token = getAdminToken();
+    if (!token) return;
     try {
-      const { error } = await supabase.rpc('admin_purge_archived_products', { p_token: getAdminToken() });
+      const { error } = await supabase.rpc('admin_purge_archived_products', { p_token: token });
       if (error) {
         console.warn('Purge archived products warning:', error.message);
       }
