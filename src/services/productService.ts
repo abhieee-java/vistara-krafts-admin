@@ -1,5 +1,10 @@
 import { Product } from '../types';
 import { supabase, mapRowToProduct, mapProductToRow, isSupabaseConfigured } from './supabaseClient';
+import { authService } from './authService';
+
+function getAdminToken(): string {
+  return authService.getStoredSession()?.token || '';
+}
 
 const PRODUCTS_STORAGE_KEY = 'vk_admin_products_v1';
 const STOREFRONT_STORAGE_KEY = 'ram_vk_products_v2';
@@ -162,12 +167,12 @@ export const productService = {
     const updated = [product, ...products];
     this.saveProducts(updated);
 
-    // Asynchronously insert into Supabase directly
+    // Asynchronously insert into Supabase via token-checked RPC
     if (isSupabaseConfigured) {
       const row = mapProductToRow(product);
       safeDbExec(
-        () => supabase.from('products').insert([row]),
-        'insert product direct'
+        () => supabase.rpc('admin_upsert_product', { p_product: row, p_token: getAdminToken() }),
+        'insert product rpc'
       );
     }
 
@@ -208,12 +213,12 @@ export const productService = {
     products[idx] = updatedProduct;
     this.saveProducts(products);
 
-    // Asynchronously update in Supabase directly
+    // Asynchronously update in Supabase via token-checked RPC
     if (isSupabaseConfigured) {
       const row = mapProductToRow(updatedProduct);
       safeDbExec(
-        () => supabase.from('products').update(row).eq('id', id),
-        'update product direct'
+        () => supabase.rpc('admin_upsert_product', { p_product: row, p_token: getAdminToken() }),
+        'update product rpc'
       );
     }
 
@@ -231,20 +236,11 @@ export const productService = {
     const filtered = products.filter((p) => p.id !== id && !deletedIds.has(String(p.id)));
     this.saveProducts(filtered, false, id);
 
-    // 1. Permanently delete from Supabase PostgreSQL database
+    // Permanently delete (or auto-archive on FK constraint) via token-checked RPC
     if (isSupabaseConfigured) {
       safeDbExec(
-        () => supabase.from('products').delete().eq('id', id),
-        'delete product direct'
-      );
-      // 2. Fallback archive in case hard delete encounters a constraint
-      safeDbExec(
-        () => supabase.from('products').update({
-          is_active: false,
-          status: 'archived',
-          updated_at: new Date().toISOString()
-        }).eq('id', id),
-        'fallback archive product direct'
+        () => supabase.rpc('admin_delete_product', { p_id: id, p_token: getAdminToken() }),
+        'delete product rpc'
       );
     }
   },
@@ -252,10 +248,10 @@ export const productService = {
   async purgeArchivedProducts(): Promise<void> {
     if (!isSupabaseConfigured) return;
     try {
-      await supabase
-        .from('products')
-        .delete()
-        .or('is_active.eq.false,status.eq.archived');
+      const { error } = await supabase.rpc('admin_purge_archived_products', { p_token: getAdminToken() });
+      if (error) {
+        console.warn('Purge archived products warning:', error.message);
+      }
     } catch (e) {
       console.warn('Purge archived products error:', e);
     }
@@ -281,12 +277,8 @@ export const productService = {
     if (isSupabaseConfigured) {
       const row = mapProductToRow(copy);
       safeDbExec(
-        () => supabase.rpc('import_catalog_batch', { p_products: [row] }),
+        () => supabase.rpc('admin_upsert_product', { p_product: row, p_token: getAdminToken() }),
         'duplicate insert product via RPC'
-      );
-      safeDbExec(
-        () => supabase.from('products').insert([row]),
-        'duplicate insert product direct'
       );
     }
 

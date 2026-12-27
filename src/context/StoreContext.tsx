@@ -21,6 +21,11 @@ import { dpdpService } from '../services/dpdpService';
 import { INITIAL_COUPONS, INITIAL_SETTINGS, INITIAL_AUDIT_LOGS } from '../mock/initialData';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
 import { upsertAdminSetting } from '../services/settingsService';
+import { authService } from '../services/authService';
+
+function getAdminToken(): string {
+  return authService.getStoredSession()?.token || '';
+}
 
 export function syncDeliveryPrice(str: string, thresh: number): string {
   if (!str) return '';
@@ -669,9 +674,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (isSupabaseConfigured) {
       try {
-        const { error } = await supabase
-          .from('coupons')
-          .upsert({
+        const { error } = await supabase.rpc('admin_upsert_coupon', {
+          p_coupon: {
             code: newCoupon.code,
             discount_type: newCoupon.discountType === 'percentage' ? 'percentage' : 'fixed',
             discount_value: Number(newCoupon.discountValue),
@@ -681,7 +685,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             is_active: Boolean(newCoupon.isActive),
             show_in_storefront: newCoupon.showInStorefront !== false,
             expires_at: newCoupon.expiryDate ? new Date(newCoupon.expiryDate).toISOString() : null
-          }, { onConflict: 'code' });
+          },
+          p_token: getAdminToken()
+        });
 
         if (error) {
           console.error('Supabase coupon upsert error:', error.message);
@@ -723,14 +729,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (isSupabaseConfigured) {
       try {
-        // If code changed, delete old code first
+        // If code changed, delete old code first via token-checked RPC
+        const token = getAdminToken();
         if (existing.code !== updatedCoupon.code) {
-          await supabase.from('coupons').delete().eq('code', existing.code);
+          await supabase.rpc('admin_delete_coupon', { p_code: existing.code, p_token: token });
         }
 
-        const { error } = await supabase
-          .from('coupons')
-          .upsert({
+        const { error } = await supabase.rpc('admin_upsert_coupon', {
+          p_coupon: {
             code: updatedCoupon.code,
             discount_type: updatedCoupon.discountType === 'percentage' ? 'percentage' : 'fixed',
             discount_value: Number(updatedCoupon.discountValue),
@@ -740,7 +746,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             is_active: Boolean(updatedCoupon.isActive),
             show_in_storefront: updatedCoupon.showInStorefront !== false,
             expires_at: updatedCoupon.expiryDate ? new Date(updatedCoupon.expiryDate).toISOString() : null
-          }, { onConflict: 'code' });
+          },
+          p_token: token
+        });
 
         if (error) {
           console.error('Supabase coupon update error:', error.message);
@@ -777,10 +785,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (isSupabaseConfigured) {
       try {
-        const { error } = await supabase
-          .from('coupons')
-          .update({ is_active: newActiveState })
-          .eq('code', target.code);
+        const { error } = await supabase.rpc('admin_toggle_coupon', {
+          p_code: target.code,
+          p_is_active: newActiveState,
+          p_token: getAdminToken()
+        });
 
         if (error) {
           setCoupons(previousCoupons);
@@ -816,10 +825,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (isSupabaseConfigured && target) {
       try {
-        const { error } = await supabase
-          .from('coupons')
-          .delete()
-          .eq('code', target.code);
+        const { error } = await supabase.rpc('admin_delete_coupon', {
+          p_code: target.code,
+          p_token: getAdminToken()
+        });
 
         if (error) {
           setCoupons(previousCoupons);
@@ -880,16 +889,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       };
 
       const dbOps: PromiseLike<{ error: { message: string } | null }>[] = [
-        supabase
-          .from('categories')
-          .upsert({
+        supabase.rpc('admin_upsert_category', {
+          p_category: {
             id: 'store_settings_payload',
             slug: 'store_settings',
             name: updated.storeName || 'Vistāra Krafts',
             description: JSON.stringify(settingsPayload),
             display_order: 0,
             is_active: true
-          })
+          },
+          p_token: getAdminToken()
+        })
       ];
 
       if (newSettings.announcementBarText !== undefined || newSettings.announcementBarActive !== undefined || newSettings.freeShippingThreshold !== undefined) {
@@ -1024,17 +1034,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           enabled: settings.announcementBarActive !== false
         });
 
-        // Redundancy mirror in categories table (unrestricted RLS fallback)
-        const { error: catErr } = await supabase
-          .from('categories')
-          .upsert({
+        // Redundancy mirror in categories table via token-checked RPC
+        const { error: catErr } = await supabase.rpc('admin_upsert_category', {
+          p_category: {
             id: 'store_published_version',
             name: 'Storefront Published Release',
             description: JSON.stringify(publishPayload),
             slug: 'store-published-version',
             display_order: 999,
             is_active: true
-          }, { onConflict: 'id' });
+          },
+          p_token: getAdminToken()
+        });
 
         if (catErr) {
           console.warn('Supabase publish categories mirror warning:', catErr.message);

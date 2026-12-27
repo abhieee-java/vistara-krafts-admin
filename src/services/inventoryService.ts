@@ -1,6 +1,11 @@
 import { InventoryMovement } from '../types';
 import { productService } from './productService';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { authService } from './authService';
+
+function getAdminToken(): string {
+  return authService.getStoredSession()?.token || '';
+}
 
 const MOVEMENTS_STORAGE_KEY = 'vk_admin_movements_v1';
 
@@ -67,11 +72,14 @@ export const inventoryService = {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('inventory_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
+      const token = getAdminToken();
+      if (!token) {
+        return this.getMovements();
+      }
+      const { data, error } = await supabase.rpc('admin_list_inventory_logs', {
+        p_limit: 100,
+        p_token: token
+      });
 
       if (error) {
         console.warn('[InventoryService] Supabase inventory_logs fetch notice:', error.message);
@@ -146,13 +154,12 @@ export const inventoryService = {
     const updated = [movement, ...movements];
     localStorage.setItem(MOVEMENTS_STORAGE_KEY, JSON.stringify(updated));
 
-    // 3. Persist audit log row into Supabase PostgreSQL inventory_logs table
+    // 3. Persist audit log row via token-checked RPC
     if (isSupabaseConfigured) {
       const dbReason = mapUIToDBReason(reason);
       supabase
-        .from('inventory_logs')
-        .insert([
-          {
+        .rpc('admin_add_inventory_log', {
+          p_entry: {
             product_id: product.id,
             sku: product.sku,
             change,
@@ -161,8 +168,9 @@ export const inventoryService = {
             reason: dbReason,
             notes: `Stock adjusted by ${change > 0 ? '+' : ''}${change} units (${reason})`,
             created_by: 'Kakoli Borah (Store Owner)'
-          }
-        ])
+          },
+          p_token: getAdminToken()
+        })
         .then(
           ({ error }) => {
             if (error) {

@@ -69,10 +69,11 @@ export const dpdpService = {
     if (!isSupabaseConfigured) return local;
 
     try {
-      const { data, error } = await supabase
-        .from('dpdp_grievances')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const token = authService.getToken();
+      if (!token) return local;
+      const { data, error } = await supabase.rpc('admin_list_dpdp_grievances', {
+        p_token: token
+      });
 
       if (error) {
         console.warn('[dpdpService] Supabase fetch error:', error.message);
@@ -131,18 +132,15 @@ export const dpdpService = {
     const nowIso = new Date().toISOString();
     const isResolved = status === 'resolved';
 
-    // 1. Update in Supabase
+    // 1. Update in Supabase via token-checked RPC
     if (isSupabaseConfigured) {
       try {
-        const { error } = await supabase
-          .from('dpdp_grievances')
-          .update({
-            status,
-            resolution_notes: resolutionNotes ?? '',
-            resolved_at: isResolved ? nowIso : null,
-            updated_at: nowIso
-          })
-          .eq('ticket_id', ticketId);
+        const { error } = await supabase.rpc('admin_update_dpdp_grievance', {
+          p_ticket_id: ticketId,
+          p_status: status,
+          p_resolution_notes: resolutionNotes ?? '',
+          p_token: authService.getToken() || ''
+        });
 
         if (error) {
           console.warn('[dpdpService] Supabase update warning:', error.message);
