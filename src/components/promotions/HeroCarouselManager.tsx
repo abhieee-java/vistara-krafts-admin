@@ -250,12 +250,12 @@ export const HeroCarouselManager: React.FC = () => {
       sortOrder: idx
     }));
 
-    const invalidActive = normalizedSlides.find((s) => s.active && (!s.imageUrl || !s.headline));
+    const invalidActive = normalizedSlides.find((s) => s.active && !s.imageUrl);
     if (invalidActive) {
       setSelectedSlideId(invalidActive.id);
       setStatusMsg({
         type: 'error',
-        text: 'Every active slide requires both an Image URL and a Headline before pushing live.'
+        text: 'Every active slide requires an Image URL before pushing live.'
       });
       return;
     }
@@ -576,21 +576,25 @@ export const HeroCarouselManager: React.FC = () => {
                         Upload an image to preview
                       </div>
                     )}
-                    <div className="relative z-10 p-4 max-w-sm space-y-1.5 text-white">
-                      <p className="font-serif font-bold text-sm leading-tight line-clamp-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
-                        {selectedSlide.headline || 'Slide Headline'}
-                      </p>
-                      {selectedSlide.subtitle && (
-                        <p className="text-[10px] text-white leading-snug line-clamp-2 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
-                          {selectedSlide.subtitle}
-                        </p>
-                      )}
-                      {selectedSlide.ctaLabel && (
-                        <span className="inline-block mt-1 px-2.5 py-1 rounded-md bg-white text-[#031a38] text-[9px] font-bold uppercase tracking-wider shadow-sm">
-                          {selectedSlide.ctaLabel} →
-                        </span>
-                      )}
-                    </div>
+                    {(selectedSlide.headline?.trim() || selectedSlide.subtitle?.trim() || selectedSlide.ctaLabel?.trim()) && (
+                      <div className="relative z-10 p-4 max-w-sm space-y-1.5 text-white">
+                        {selectedSlide.headline?.trim() && (
+                          <p className="font-serif font-bold text-sm leading-tight line-clamp-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
+                            {selectedSlide.headline.trim()}
+                          </p>
+                        )}
+                        {selectedSlide.subtitle?.trim() && (
+                          <p className="text-[10px] text-white leading-snug line-clamp-2 drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
+                            {selectedSlide.subtitle.trim()}
+                          </p>
+                        )}
+                        {selectedSlide.ctaLabel?.trim() && (
+                          <span className="inline-block mt-1 px-2.5 py-1 rounded-md bg-white text-[#031a38] text-[9px] font-bold uppercase tracking-wider shadow-sm">
+                            {selectedSlide.ctaLabel.trim()} →
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -657,7 +661,7 @@ export const HeroCarouselManager: React.FC = () => {
                 <div className="space-y-2.5">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold text-gray-700">Headline *</label>
+                      <label className="text-[11px] font-semibold text-gray-700">Headline (optional)</label>
                       <span className="text-[10px] text-gray-400">{selectedSlide.headline.length}/90</span>
                     </div>
                     <input
