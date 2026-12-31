@@ -82,7 +82,7 @@ export interface OrderItem {
 export interface PersonalizationEntry {
   fieldId: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'photo' | 'date';
+  type: 'text' | 'textarea' | 'select' | 'photo' | 'date' | 'weight';
   value: string;
   filePath?: string;
 }
@@ -177,7 +177,7 @@ export interface Order {
 export interface StudioSpecField {
   id: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'photo' | 'date';
+  type: 'text' | 'textarea' | 'select' | 'photo' | 'date' | 'weight';
   required: boolean;
   placeholder?: string;
   options?: string[];

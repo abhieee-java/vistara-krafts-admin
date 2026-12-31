@@ -3,7 +3,7 @@ import { StudioPiece, StudioSpecField } from '../../types';
 import { Modal } from '../common/Modal';
 import { NumericInput } from '../common/NumericInput';
 import { ImageUploader } from './ImageUploader';
-import { Plus, Trash2, Loader2, Camera, Type, Calendar } from 'lucide-react';
+import { Plus, Trash2, Loader2, Camera, Type, Calendar, Scale } from 'lucide-react';
 
 interface StudioPieceFormModalProps {
   isOpen: boolean;
@@ -40,12 +40,13 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const BUILTIN_FIELDS: Array<{ id: 'photo' | 'name' | 'date'; defaultLabel: string; type: StudioSpecField['type']; icon: 'camera' | 'type' | 'calendar' }> = [
+  const BUILTIN_FIELDS: Array<{ id: 'photo' | 'name' | 'date' | 'weight'; defaultLabel: string; type: StudioSpecField['type']; icon: 'camera' | 'type' | 'calendar' | 'scale' }> = [
     { id: 'photo', defaultLabel: 'Photo Upload', type: 'photo', icon: 'camera' },
     { id: 'name', defaultLabel: 'Name', type: 'text', icon: 'type' },
-    { id: 'date', defaultLabel: 'Date', type: 'date', icon: 'calendar' }
+    { id: 'date', defaultLabel: 'Date', type: 'date', icon: 'calendar' },
+    { id: 'weight', defaultLabel: 'Birth Weight', type: 'weight', icon: 'scale' }
   ];
-  const BUILTIN_IDS = new Set(['photo', 'name', 'date']);
+  const BUILTIN_IDS = new Set(['photo', 'name', 'date', 'weight']);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -385,6 +386,7 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
                         {builtin.icon === 'camera' && <Camera className="w-3.5 h-3.5 text-[#cda851]" />}
                         {builtin.icon === 'type' && <Type className="w-3.5 h-3.5 text-[#cda851]" />}
                         {builtin.icon === 'calendar' && <Calendar className="w-3.5 h-3.5 text-[#cda851]" />}
+                        {builtin.icon === 'scale' && <Scale className="w-3.5 h-3.5 text-[#cda851]" />}
                         <span>{builtin.defaultLabel.replace(' Upload', '')}</span>
                       </label>
 
@@ -462,6 +464,7 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
                         <option value="textarea">Long Note</option>
                         <option value="select">Dropdown</option>
                         <option value="date">Date</option>
+                        <option value="weight">Weight (kg / g Wheel)</option>
                         <option value="photo">Photo</option>
                       </select>
                       <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-700 cursor-pointer">
