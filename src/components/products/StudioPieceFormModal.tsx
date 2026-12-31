@@ -3,7 +3,7 @@ import { StudioPiece, StudioSpecField } from '../../types';
 import { Modal } from '../common/Modal';
 import { NumericInput } from '../common/NumericInput';
 import { ImageUploader } from './ImageUploader';
-import { Plus, Trash2, Loader2, Camera, Type, Calendar, Scale } from 'lucide-react';
+import { Plus, Trash2, Loader2, Camera, Type, Calendar, Scale, ChevronUp, ChevronDown } from 'lucide-react';
 
 interface StudioPieceFormModalProps {
   isOpen: boolean;
@@ -85,6 +85,7 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
         return prev.filter((f) => f.id !== builtin.id);
       }
       return [
+        ...prev,
         {
           id: builtin.id,
           label: builtin.defaultLabel,
@@ -92,10 +93,29 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
           required: false,
           placeholder: '',
           options: []
-        },
-        ...prev
+        }
       ];
     });
+  };
+
+  const moveSpecField = (idx: number, direction: -1 | 1) => {
+    setSpecFields((prev) => {
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(targetIdx, 0, moved);
+      return next;
+    });
+  };
+
+  const FIELD_TYPE_LABELS: Record<StudioSpecField['type'], string> = {
+    text: 'Short Text',
+    textarea: 'Long Note',
+    select: 'Dropdown',
+    photo: 'Photo',
+    date: 'Date',
+    weight: 'Weight Wheel'
   };
 
   const updateFieldById = (id: string, patch: Partial<StudioSpecField>) => {
@@ -426,6 +446,66 @@ export const StudioPieceFormModal: React.FC<StudioPieceFormModalProps> = ({
                 );
               })}
             </div>
+
+            {/* Active Field Order (Shown to Customer) */}
+            {specFields.length > 0 && (
+              <div className="p-3 rounded-xl bg-[#faf8f5] border border-[#e6e2d8] space-y-2">
+                <div>
+                  <p className="text-[11px] font-bold text-[#1c1b18]">Active Field Order (Shown to Customer)</p>
+                  <p className="text-[10.5px] text-gray-500">Use ↑ / ↓ to arrange the exact top-to-bottom order customers see.</p>
+                </div>
+                <div className="space-y-1.5">
+                  {specFields.map((field, idx) => {
+                    const labelText = field.label.trim() || 'Untitled Field';
+                    return (
+                      <div
+                        key={`order-${field.id}`}
+                        className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-white border border-[#e6e2d8]"
+                      >
+                        <span className="w-5 h-5 rounded-full bg-[#031a38] text-white text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          {field.type === 'photo' && <Camera className="w-3.5 h-3.5 text-[#cda851] shrink-0" />}
+                          {field.type === 'text' && <Type className="w-3.5 h-3.5 text-[#cda851] shrink-0" />}
+                          {field.type === 'date' && <Calendar className="w-3.5 h-3.5 text-[#cda851] shrink-0" />}
+                          {field.type === 'weight' && <Scale className="w-3.5 h-3.5 text-[#cda851] shrink-0" />}
+                          <span className="text-xs font-semibold text-[#1c1b18] truncate">{labelText}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-[#f4f2ed] text-[#484f5c] text-[10px] font-medium shrink-0">
+                            {FIELD_TYPE_LABELS[field.type] || field.type}
+                          </span>
+                          {field.required && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#fdf1ef] text-[#9e3322] text-[10px] font-semibold shrink-0">
+                              Required
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => moveSpecField(idx, -1)}
+                            disabled={idx === 0}
+                            aria-label={`Move ${labelText} up`}
+                            className="w-8 h-8 rounded-lg border border-[#e6e2d8] bg-white hover:bg-[#faf8f5] hover:border-[#cda851] text-[#1c1b18] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <ChevronUp className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveSpecField(idx, 1)}
+                            disabled={idx === specFields.length - 1}
+                            aria-label={`Move ${labelText} down`}
+                            className="w-8 h-8 rounded-lg border border-[#e6e2d8] bg-white hover:bg-[#faf8f5] hover:border-[#cda851] text-[#1c1b18] disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
+                          >
+                            <ChevronDown className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-1">
               <p className="text-[11px] font-bold text-[#1c1b18]">Additional Custom Fields</p>
